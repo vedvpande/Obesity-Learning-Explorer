@@ -1,3 +1,4 @@
+import { BUILD_ID } from './build.ts'
 import { ConfigError } from './config.ts'
 
 // Small helpers so every function answers with JSON and the right status.
@@ -12,7 +13,11 @@ export function error(status: number, message: string): Response {
 export function methodNotAllowed(allowed: string[]): Response {
   return new Response(JSON.stringify({ error: 'Method not allowed' }), {
     status: 405,
-    headers: { 'content-type': 'application/json', allow: allowed.join(', ') },
+    headers: {
+      'content-type': 'application/json',
+      allow: allowed.join(', '),
+      'x-build': BUILD_ID,
+    },
   })
 }
 
@@ -52,12 +57,12 @@ function postgresCode(err: unknown): string | null {
 // The user always gets the same generic message.
 export function serverError(where: string, err: unknown): Response {
   if (err instanceof ConfigError) {
-    console.error(`${where} failed: ${err.message}`)
+    console.error(`${where} failed: ${err.message} [build ${BUILD_ID}]`)
   } else {
     const kind = err instanceof Error ? err.name : typeof err
     const code = postgresCode(err)
     console.error(
-      `${where} failed (${kind}${code ? `, Postgres code ${code}` : ''})`,
+      `${where} failed (${kind}${code ? `, Postgres code ${code}` : ''}) [build ${BUILD_ID}]`,
     )
   }
   return error(500, 'Something went wrong. Please try again.')

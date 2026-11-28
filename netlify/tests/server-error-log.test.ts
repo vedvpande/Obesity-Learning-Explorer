@@ -19,7 +19,9 @@ describe('serverError logging', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
     const res = serverError('POST /api/x', new ConfigError('SESSION_SECRET'))
 
-    expect(logged()).toBe('POST /api/x failed: SESSION_SECRET is not set')
+    expect(logged()).toBe(
+      'POST /api/x failed: SESSION_SECRET is not set [build local]',
+    )
     expect(res.status).toBe(500)
     expect(await res.text()).not.toContain('SESSION_SECRET')
   })
@@ -32,7 +34,9 @@ describe('serverError logging', () => {
     )
     serverError('POST /api/x', dbErr)
 
-    expect(logged()).toBe('POST /api/x failed (Error, Postgres code 42703)')
+    expect(logged()).toBe(
+      'POST /api/x failed (Error, Postgres code 42703) [build local]',
+    )
   })
 
   test('finds the Postgres code on a wrapped error (cause)', () => {
@@ -40,7 +44,9 @@ describe('serverError logging', () => {
     const cause = Object.assign(new Error('secret detail'), { code: '42P01' })
     serverError('GET /api/x', new Error('Failed query', { cause }))
 
-    expect(logged()).toBe('GET /api/x failed (Error, Postgres code 42P01)')
+    expect(logged()).toBe(
+      'GET /api/x failed (Error, Postgres code 42P01) [build local]',
+    )
   })
 
   test('any other error logs only its type, never its message', () => {
@@ -52,7 +58,7 @@ describe('serverError logging', () => {
     )
 
     expect(logged()).toBe(
-      'GET /api/x failed (TypeError)\nGET /api/x failed (Error)',
+      'GET /api/x failed (TypeError) [build local]\nGET /api/x failed (Error) [build local]',
     )
   })
 
@@ -68,5 +74,26 @@ describe('serverError logging', () => {
       name: 'ConfigError',
       variable: 'SESSION_SECRET',
     })
+  })
+})
+
+describe('build stamp', () => {
+  test('every 405 answer says which deploy run built it', async () => {
+    const { methodNotAllowed } = await import('../lib/http.ts')
+    const res = methodNotAllowed(['GET'])
+    expect(res.status).toBe(405)
+    expect(res.headers.get('x-build')).toBe('local')
+  })
+
+  test('the workflow stamps the functions before deploying', async () => {
+    const { readFile } = await import('node:fs/promises')
+    const yml = await readFile('.github/workflows/ci-cd.yml', 'utf8')
+    const stamp = yml.indexOf('Stamp the functions with this run')
+    const deploy = yml.indexOf('Deploy to Netlify')
+    expect(stamp).toBeGreaterThan(-1)
+    expect(stamp).toBeLessThan(deploy)
+    expect(yml).toContain(
+      "export const BUILD_ID = '${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}'",
+    )
   })
 })
