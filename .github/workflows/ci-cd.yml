@@ -89,6 +89,12 @@ jobs:
           VITE_TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY }}
           VITE_POSTHOG_KEY: ${{ vars.POSTHOG_KEY }}
           VITE_POSTHOG_HOST: ${{ vars.POSTHOG_HOST }}
+      # Fresh functions on every run, so new secrets always reach them
+      # (see netlify/lib/build.ts).
+      - name: Stamp the functions with this run
+        run: |
+          echo "export const BUILD_ID = '${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}'" > netlify/lib/build.ts
+          cat netlify/lib/build.ts
       - name: Deploy to Netlify
         run: |
           if [ "$GITHUB_REF_NAME" = "main" ]; then
