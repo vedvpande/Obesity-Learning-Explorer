@@ -1,4 +1,5 @@
 import { sql } from 'drizzle-orm'
+import { BUILD_ID } from '../lib/build.ts'
 import { getDb } from '../lib/db.ts'
 
 // Answers true/false only: never an error message or connection detail.
@@ -25,6 +26,7 @@ export default async function health() {
     status: 'ok',
     env: process.env.APP_ENV ?? 'local',
     database: await databaseReachable(),
+    build: BUILD_ID,
   })
 }
 

@@ -31,6 +31,7 @@ test('returns ok, the APP_ENV it runs in, and database: true', async () => {
     status: 'ok',
     env: 'development',
     database: true,
+    build: 'local',
   })
 })
 
