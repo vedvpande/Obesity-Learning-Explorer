@@ -12,7 +12,9 @@
     "db:migrate": "drizzle-kit migrate",
     "dev:vite": "vite",
     "db:generate": "drizzle-kit generate",
-    "db:seed": "node --env-file-if-exists=.env scripts/seed.ts"
+    "db:seed": "node --env-file-if-exists=.env scripts/seed.ts",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.2.1",
