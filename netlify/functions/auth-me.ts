@@ -4,8 +4,8 @@ import { getDb } from '../lib/db.ts'
 import { error, methodNotAllowed, serverError } from '../lib/http.ts'
 import { requireUser } from '../lib/requireUser.ts'
 
-// GET /api/auth/me: who is signed in? Only the signed-in user's own name
-// and email (never their id or anyone else's data). 401 if signed out.
+// GET /api/auth/me: who is signed in? Returns only the caller's stable ID and
+// profile fields. 401 if signed out.
 export default async function handler(req: Request) {
   if (req.method !== 'GET') return methodNotAllowed(['GET'])
   try {
@@ -13,7 +13,7 @@ export default async function handler(req: Request) {
     if (auth instanceof Response) return auth
 
     const [me] = await getDb()
-      .select({ name: users.name, email: users.email })
+      .select({ id: users.id, name: users.name, email: users.email })
       .from(users)
       .where(eq(users.id, auth.userId))
       .limit(1)

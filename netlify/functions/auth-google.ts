@@ -64,7 +64,7 @@ export default async function handler(req: Request) {
 
     const token = await createSessionToken(user.id)
     return new Response(
-      JSON.stringify({ name: user.name, email: user.email }),
+      JSON.stringify({ id: user.id, name: user.name, email: user.email }),
       {
         status: 200,
         headers: {

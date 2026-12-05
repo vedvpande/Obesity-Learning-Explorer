@@ -140,7 +140,11 @@ describe('AuthProvider', () => {
   afterEach(() => vi.clearAllMocks())
 
   test('loading → signed in, from GET /api/auth/me', async () => {
-    vi.mocked(fetchMe).mockResolvedValue({ name: 'Ann', email: 'a@b.c' })
+    vi.mocked(fetchMe).mockResolvedValue({
+      id: 'user-ann',
+      name: 'Ann',
+      email: 'a@b.c',
+    })
     render(
       <AuthProvider>
         <Probe />
@@ -161,7 +165,11 @@ describe('AuthProvider', () => {
   })
 
   test('sign out calls the API and clears the user, even if the call fails', async () => {
-    vi.mocked(fetchMe).mockResolvedValue({ name: 'Ann', email: 'a@b.c' })
+    vi.mocked(fetchMe).mockResolvedValue({
+      id: 'user-ann',
+      name: 'Ann',
+      email: 'a@b.c',
+    })
     vi.mocked(signOut).mockRejectedValue(new Error('offline'))
     render(
       <AuthProvider>

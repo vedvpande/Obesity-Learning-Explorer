@@ -1,3 +1,4 @@
+import { usePostHog } from '@posthog/react'
 import { useState, type FormEvent } from 'react'
 import { Link, useLocation } from 'react-router'
 import { useAuth } from '../auth/auth.ts'
@@ -11,6 +12,7 @@ const focusRing =
 type Props = { country: Country; row: RateRow }
 
 function SaveFactForm({ country, row }: Props) {
+  const posthog = usePostHog()
   const { user } = useAuth()
   const location = useLocation()
   const [note, setNote] = useState('')
@@ -41,6 +43,10 @@ function SaveFactForm({ country, row }: Props) {
       // The server looks up the rate and source itself, so we only send
       // which fact (country + year) and the note.
       await createSavedFact({ countryCode: country.code, year: row.year, note })
+      posthog?.capture('saved_fact_created', {
+        country_code: country.code,
+        year: row.year,
+      })
       setNote('')
       setStatus('saved')
     } catch (err) {

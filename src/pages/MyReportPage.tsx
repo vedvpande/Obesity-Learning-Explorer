@@ -1,3 +1,4 @@
+import { usePostHog } from '@posthog/react'
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import {
@@ -18,6 +19,7 @@ const smallButton = `mt-3 rounded-lg border border-slate-400 px-3 py-1.5 text-sm
 
 function MyReportPage() {
   // RequireAuth makes sure we're signed in before this page shows.
+  const posthog = usePostHog()
   const { user, refresh } = useAuth()
   const [facts, setFacts] = useState<SavedFact[] | null>(null)
   const [loadFailed, setLoadFailed] = useState(false)
@@ -56,6 +58,10 @@ function MyReportPage() {
     try {
       await deleteSavedFact(fact.id)
       setFacts((list) => list?.filter((f) => f.id !== fact.id) ?? null)
+      posthog?.capture('saved_fact_deleted', {
+        country_code: fact.countryCode,
+        year: fact.year,
+      })
       setMessage(`Deleted ${fact.countryName}, ${fact.year}.`)
     } catch {
       setMessage("Couldn't delete that fact. Try again.")
@@ -77,6 +83,10 @@ function MyReportPage() {
           list?.map((f) => (f.id === fact.id ? { ...f, note } : f)) ?? null,
       )
       setEditingId(null)
+      posthog?.capture('saved_fact_note_updated', {
+        country_code: fact.countryCode,
+        year: fact.year,
+      })
       setMessage(`Note saved for ${fact.countryName}, ${fact.year}.`)
     } catch (err) {
       setMessage(
@@ -88,6 +98,9 @@ function MyReportPage() {
   async function handleCopyAll() {
     try {
       await navigator.clipboard.writeText(buildCitationList(facts ?? []))
+      posthog?.capture('citation_list_copied', {
+        citation_count: facts?.length ?? 0,
+      })
       setMessage(`Copied ${facts?.length ?? 0} citations.`)
     } catch {
       setMessage("Couldn't copy. Select the citations and copy them yourself.")

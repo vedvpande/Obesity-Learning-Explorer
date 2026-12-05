@@ -1,3 +1,4 @@
+import { usePostHog } from '@posthog/react'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { useExploreData } from '../hooks/useExploreData.ts'
@@ -23,17 +24,24 @@ const columns: { key: SortKey; label: string; numeric: boolean }[] = [
 ]
 
 function RankingsPage() {
+  const posthog = usePostHog()
   const explore = useExploreData()
   const [sortKey, setSortKey] = useState<SortKey>('name')
   const [direction, setDirection] = useState<SortDirection>('ascending')
 
   function handleSort(key: SortKey) {
-    if (key === sortKey) {
-      setDirection((d) => (d === 'ascending' ? 'descending' : 'ascending'))
-    } else {
-      setSortKey(key)
-      setDirection('ascending')
-    }
+    const nextDirection =
+      key === sortKey
+        ? direction === 'ascending'
+          ? 'descending'
+          : 'ascending'
+        : 'ascending'
+    setSortKey(key)
+    setDirection(nextDirection)
+    posthog?.capture('rankings_sorted', {
+      sort_key: key,
+      sort_direction: nextDirection,
+    })
   }
 
   const rows =

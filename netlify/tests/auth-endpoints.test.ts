@@ -18,7 +18,9 @@ const profile = { sub: 'google-123', email: 'ann@example.com', name: 'Ann' }
 // Records what the endpoint asked the database to do.
 const insertValues = vi.fn()
 const conflictSet = vi.fn()
-function fakeDb({ meRow = { name: 'Ann', email: 'ann@example.com' } } = {}) {
+function fakeDb({
+  meRow = { id: USER, name: 'Ann', email: 'ann@example.com' },
+} = {}) {
   vi.mocked(getDb).mockReturnValue({
     insert: () => ({
       values: (v: unknown) => {
@@ -41,7 +43,7 @@ function fakeDb({ meRow = { name: 'Ann', email: 'ann@example.com' } } = {}) {
         where: () => ({
           limit: () =>
             Promise.resolve(
-              'id' in cols ? [{ id: USER }] : meRow ? [meRow] : [],
+              'name' in cols ? (meRow ? [meRow] : []) : [{ id: USER }],
             ),
         }),
       }),
@@ -85,7 +87,11 @@ describe('POST /api/auth/google', () => {
   test('success: 200, finds or creates the user by Google sub and sets the cookie', async () => {
     const res = await signIn(post('/api/auth/google', goodBody))
     expect(res.status).toBe(200)
-    expect(await res.json()).toEqual({ name: 'Ann', email: 'ann@example.com' })
+    expect(await res.json()).toEqual({
+      id: USER,
+      name: 'Ann',
+      email: 'ann@example.com',
+    })
 
     expect(insertValues).toHaveBeenCalledWith({
       googleSub: 'google-123',
@@ -101,11 +107,6 @@ describe('POST /api/auth/google', () => {
     expect(cookie).toContain('SameSite=Lax')
     expect(cookie).toContain('Secure')
     expect(res.headers.get('cache-control')).toBe('no-store')
-  })
-
-  test('the response never includes the user id', async () => {
-    const res = await signIn(post('/api/auth/google', goodBody))
-    expect(await res.text()).not.toContain(USER)
   })
 
   test('Turnstile is checked FIRST: if it fails, Google and the database are never called', async () => {
@@ -168,7 +169,7 @@ describe('GET /api/auth/me', () => {
     expect(res.status).toBe(401)
   })
 
-  test('success: 200, only my name and email', async () => {
+  test('success: 200, includes my stable ID and profile fields', async () => {
     const token = await createSessionToken(USER)
     const res = await me(
       new Request(`${SITE}/api/auth/me`, {
@@ -176,7 +177,11 @@ describe('GET /api/auth/me', () => {
       }),
     )
     expect(res.status).toBe(200)
-    expect(await res.json()).toEqual({ name: 'Ann', email: 'ann@example.com' })
+    expect(await res.json()).toEqual({
+      id: USER,
+      name: 'Ann',
+      email: 'ann@example.com',
+    })
     expect(res.headers.get('cache-control')).toBe('no-store')
   })
 

@@ -1,3 +1,4 @@
+import { usePostHog } from '@posthog/react'
 import { useEffect, useRef, useState } from 'react'
 import { Navigate, useNavigate, useSearchParams } from 'react-router'
 import { signInWithGoogle } from '../api/client.ts'
@@ -12,6 +13,7 @@ const GOOGLE_SRC = 'https://accounts.google.com/gsi/client'
 // Step 2: once it passes, the official Sign in with Google button appears.
 // Both tokens go to POST /api/auth/google, which checks them on the server.
 function LoginPage() {
+  const posthog = usePostHog()
   const { status, refresh } = useAuth()
   const navigate = useNavigate()
   const [params] = useSearchParams()
@@ -72,6 +74,7 @@ function LoginPage() {
             try {
               await signInWithGoogle(credential, turnstileToken)
               await refresh()
+              posthog?.capture('user_signed_in', { method: 'google' })
               navigate(next, { replace: true })
             } catch (err) {
               setMessage('')
@@ -96,7 +99,7 @@ function LoginPage() {
     return () => {
       cancelled = true
     }
-  }, [turnstileToken, clientId, refresh, navigate, next])
+  }, [turnstileToken, clientId, refresh, navigate, next, posthog])
 
   if (status === 'signedIn') return <Navigate to={next} replace />
 
