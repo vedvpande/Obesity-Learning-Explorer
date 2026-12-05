@@ -16,7 +16,7 @@ vi.mock('../api/client.ts', async (importOriginal) => {
   }
 })
 
-const ANN = { name: 'Ann', email: 'ann@example.com' }
+const ANN = { id: 'user-ann', name: 'Ann', email: 'ann@example.com' }
 
 beforeEach(() => {
   vi.mocked(fetchMe).mockReset().mockResolvedValue(ANN)

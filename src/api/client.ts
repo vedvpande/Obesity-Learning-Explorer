@@ -60,7 +60,7 @@ export async function fetchExploreData(): Promise<ExploreData> {
 
 // --- Sign-in -------------------------------------------------------------
 
-export type SignedInUser = { name: string | null; email: string }
+export type SignedInUser = { id: string; name: string | null; email: string }
 
 // Who is signed in? null when signed out (401) or the server can't be reached.
 export async function fetchMe(): Promise<SignedInUser | null> {

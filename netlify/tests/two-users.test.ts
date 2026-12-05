@@ -177,7 +177,11 @@ test('someone else’s data: /api/auth/me returns only the caller’s own detail
   const res = await me(
     new Request(`${SITE}/api/auth/me`, { headers: { cookie: cookies.ben! } }),
   )
-  expect(await res.json()).toEqual({ name: 'Ben', email: 'ben@example.com' })
+  expect(await res.json()).toEqual({
+    id: BEN,
+    name: 'Ben',
+    email: 'ben@example.com',
+  })
 })
 
 test('not logged in: no cookie or a forged cookie gets 401 and no data', async () => {

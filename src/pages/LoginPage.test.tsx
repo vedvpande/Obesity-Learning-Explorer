@@ -101,6 +101,7 @@ test('after the human check, the Google button uses our client id', async () => 
 
 test('signing in sends both tokens, refreshes, and goes to ?next', async () => {
   vi.mocked(signInWithGoogle).mockResolvedValue({
+    id: 'user-ann',
     name: 'Ann',
     email: 'ann@example.com',
   })

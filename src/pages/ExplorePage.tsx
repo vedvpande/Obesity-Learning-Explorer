@@ -1,3 +1,4 @@
+import { usePostHog } from '@posthog/react'
 import { useState } from 'react'
 import { useSearchParams } from 'react-router'
 import SaveFactForm from '../components/SaveFactForm.tsx'
@@ -8,6 +9,7 @@ const focusRing =
   'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 dark:focus-visible:outline-teal-300'
 
 function ExplorePage() {
+  const posthog = usePostHog()
   const explore = useExploreData()
   const [searchParams, setSearchParams] = useSearchParams()
   const [copyStatus, setCopyStatus] = useState('')
@@ -27,11 +29,25 @@ function ExplorePage() {
   function handleChange(value: string) {
     setCopyStatus('')
     setSearchParams(value ? { country: value } : {})
+    if (value) {
+      posthog?.capture('country_selected', { country_code: value })
+      posthog?.logger.info('country selected for exploration', {
+        country_code: value,
+      })
+    }
   }
 
   async function handleCopy() {
     try {
       await navigator.clipboard.writeText(sentence)
+      posthog?.capture('fact_copied', {
+        country_code: country?.code,
+        year: row?.year,
+      })
+      posthog?.logger.info('fact copied from exploration', {
+        country_code: country?.code,
+        year: row?.year,
+      })
       setCopyStatus('Copied')
     } catch {
       setCopyStatus("Couldn't copy. Select the sentence and copy it yourself.")

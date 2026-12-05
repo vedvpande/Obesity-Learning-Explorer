@@ -1,13 +1,43 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router'
+import { PostHogErrorBoundary, PostHogProvider } from '@posthog/react'
+import posthog from 'posthog-js'
 import './index.css'
 import App from './App.tsx'
 
+const posthogToken = import.meta.env.VITE_PUBLIC_POSTHOG_PROJECT_TOKEN?.trim()
+
+if (posthogToken) {
+  posthog.init(posthogToken, {
+    api_host: import.meta.env.VITE_PUBLIC_POSTHOG_HOST,
+    defaults: '2026-08-30',
+    logs: {
+      serviceName: 'obesity-learning-explorer-web',
+      environment: import.meta.env.MODE,
+    },
+  })
+  posthog.logger.info('browser log capture initialized', { runtime: 'browser' })
+} else if (import.meta.env.DEV) {
+  console.error(
+    'VITE_PUBLIC_POSTHOG_PROJECT_TOKEN variable required by PostHog is missing or un-configured, this causes events to be silently missed. This error stops appearing once VITE_PUBLIC_POSTHOG_PROJECT_TOKEN is configured',
+  )
+}
+
+const app = (
+  <BrowserRouter>
+    <App />
+  </BrowserRouter>
+)
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <BrowserRouter>
-      <App />
-    </BrowserRouter>
+    {posthogToken ? (
+      <PostHogProvider client={posthog}>
+        <PostHogErrorBoundary>{app}</PostHogErrorBoundary>
+      </PostHogProvider>
+    ) : (
+      app
+    )}
   </StrictMode>,
 )

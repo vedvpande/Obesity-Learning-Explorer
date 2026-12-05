@@ -1,3 +1,4 @@
+import { usePostHog } from '@posthog/react'
 import { Link } from 'react-router'
 import { OWID_SOURCE } from '../db/seedData.ts'
 import { buildFactSentence } from '../lib/facts.ts'
@@ -24,6 +25,8 @@ function exampleCitation() {
 }
 
 function LearnPage() {
+  const posthog = usePostHog()
+
   return (
     <div className="mx-auto w-full max-w-3xl px-4 py-12 sm:px-6">
       <h1 className="text-3xl font-bold tracking-tight">Learn</h1>
@@ -134,6 +137,7 @@ function LearnPage() {
             target="_blank"
             rel="noopener noreferrer"
             className={linkClass}
+            onClick={() => posthog?.capture('support_link_followed')}
           >
             Get support from Beat, the UK eating disorder charity (opens in a
             new tab)
