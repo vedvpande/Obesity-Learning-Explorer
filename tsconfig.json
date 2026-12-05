@@ -22,5 +22,11 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["src", "netlify", "scripts", "vite.config.ts", "drizzle.config.ts"]
+  "include": [
+    "src",
+    "netlify",
+    "scripts",
+    "vite.config.ts",
+    "drizzle.config.ts"
+  ]
 }
