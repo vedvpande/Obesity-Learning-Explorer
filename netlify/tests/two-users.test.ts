@@ -81,7 +81,47 @@ async function listFor(who: 'ann' | 'ben') {
   }[]
 }
 
-test('Ann saves a fact; Ben cannot read, change or delete it', async () => {
+test('success: 201 / 200 / 204 and the right data for create, list, edit, delete', async () => {
+  // CREATE → 201 and the full fact, with the rate copied from the database.
+  const created = await as('ann', 'POST', '/api/saved-facts', {
+    countryCode: 'GBR',
+    year: 2022,
+    note: '  For my essay  ',
+  })
+  expect(created.status).toBe(201)
+  const fact = (await created.json()) as Record<string, unknown>
+  expect(fact).toEqual({
+    id: expect.stringMatching(/^[0-9a-f-]{36}$/),
+    countryCode: 'GBR',
+    countryName: 'United Kingdom',
+    year: 2022,
+    ratePercent: 26.99364,
+    source: 'OWID',
+    note: 'For my essay', // trimmed
+    createdAt: expect.any(String),
+  })
+  const id = fact.id as string
+
+  // LIST → 200 and exactly that fact.
+  const listed = await as('ann', 'GET', '/api/saved-facts')
+  expect(listed.status).toBe(200)
+  expect(await listed.json()).toEqual([fact])
+
+  // EDIT → 200 and the new note.
+  const edited = await as('ann', 'PATCH', `/api/saved-facts?id=${id}`, {
+    note: 'Cite in paragraph 2',
+  })
+  expect(edited.status).toBe(200)
+  expect(await edited.json()).toEqual({ id, note: 'Cite in paragraph 2' })
+
+  // DELETE → 204 (nothing to return), and the fact is really gone.
+  const deleted = await as('ann', 'DELETE', `/api/saved-facts?id=${id}`)
+  expect(deleted.status).toBe(204)
+  expect(await deleted.text()).toBe('')
+  expect(await listFor('ann')).toEqual([])
+})
+
+test('someone else’s data: Ben cannot read, change or delete Ann’s fact', async () => {
   // Ann creates a fact.
   const created = await as('ann', 'POST', '/api/saved-facts', {
     countryCode: 'GBR',
@@ -120,7 +160,7 @@ test('Ann saves a fact; Ben cannot read, change or delete it', async () => {
   expect(await listFor('ann')).toEqual([])
 })
 
-test('each user only ever lists their own facts', async () => {
+test('someone else’s data: each user only ever lists their own facts', async () => {
   await as('ann', 'POST', '/api/saved-facts', {
     countryCode: 'GBR',
     year: 2022,
@@ -133,14 +173,14 @@ test('each user only ever lists their own facts', async () => {
   expect((await listFor('ben')).map((f) => f.countryCode)).toEqual(['FRA'])
 })
 
-test('/api/auth/me returns only the caller’s own details', async () => {
+test('someone else’s data: /api/auth/me returns only the caller’s own details', async () => {
   const res = await me(
     new Request(`${SITE}/api/auth/me`, { headers: { cookie: cookies.ben! } }),
   )
   expect(await res.json()).toEqual({ name: 'Ben', email: 'ben@example.com' })
 })
 
-test('signed out, or with a forged cookie: 401 and no data', async () => {
+test('not logged in: no cookie or a forged cookie gets 401 and no data', async () => {
   expect((await as(null, 'GET', '/api/saved-facts')).status).toBe(401)
   const forged = await savedFacts(
     new Request(`${SITE}/api/saved-facts`, {
@@ -150,7 +190,7 @@ test('signed out, or with a forged cookie: 401 and no data', async () => {
   expect(forged.status).toBe(401)
 })
 
-test('a deleted user’s still-valid cookie stops working', async () => {
+test('not logged in: a deleted user’s still-valid cookie gets 401', async () => {
   const gone = '33333333-3333-4333-8333-333333333333'
   const cookie = `session=${await createSessionToken(gone)}`
   const res = await savedFacts(
