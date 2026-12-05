@@ -22,14 +22,18 @@ It does not diagnose or give medical advice; it shows a disclaimer.
 
 ## Commands
 
+```text
 - npm run dev         netlify dev: site + /api functions at http://localhost:8888
 - npm run dev:vite    site only with Vite (http://localhost:5173, no /api)
 - npm run lint        ESLint
+- npm run format      Prettier: format every file
+- npm run format:check Prettier: check only (CI runs this)
 - npm run typecheck   tsc --noEmit
 - npm test            Vitest
 - npm run build       production build
 - npm run db:generate Drizzle: create a migration from src/db/schema.ts
 - npm run db:migrate  Drizzle: apply migrations to DATABASE_URL
+```
 
 ## Rules (always follow)
 
