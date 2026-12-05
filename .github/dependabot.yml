@@ -7,6 +7,13 @@ updates:
       interval: weekly
     target-branch: dev
     open-pull-requests-limit: 5
+    groups:
+      # @tailwindcss/vite pins tailwindcss exactly, so bumping one alone
+      # leaves the build on the old version. Always update them together.
+      tailwind:
+        patterns:
+          - "tailwindcss"
+          - "@tailwindcss/*"
   - package-ecosystem: github-actions
     directory: "/"
     schedule:
