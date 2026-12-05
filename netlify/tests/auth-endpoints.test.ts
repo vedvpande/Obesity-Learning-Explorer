@@ -82,7 +82,7 @@ test('the three endpoints live under /api/auth', () => {
 })
 
 describe('POST /api/auth/google', () => {
-  test('success: finds or creates the user by Google sub and sets the cookie', async () => {
+  test('success: 200, finds or creates the user by Google sub and sets the cookie', async () => {
     const res = await signIn(post('/api/auth/google', goodBody))
     expect(res.status).toBe(200)
     expect(await res.json()).toEqual({ name: 'Ann', email: 'ann@example.com' })
@@ -163,12 +163,12 @@ describe('POST /api/auth/google', () => {
 })
 
 describe('GET /api/auth/me', () => {
-  test('signed out → 401', async () => {
+  test('not logged in: 401', async () => {
     const res = await me(new Request(`${SITE}/api/auth/me`))
     expect(res.status).toBe(401)
   })
 
-  test('signed in → only my name and email', async () => {
+  test('success: 200, only my name and email', async () => {
     const token = await createSessionToken(USER)
     const res = await me(
       new Request(`${SITE}/api/auth/me`, {
@@ -187,7 +187,7 @@ describe('GET /api/auth/me', () => {
 })
 
 describe('POST /api/auth/logout', () => {
-  test('clears the cookie (204)', async () => {
+  test('success: 204 (nothing to return), and the cookie is cleared', async () => {
     const res = await logout(post('/api/auth/logout'))
     expect(res.status).toBe(204)
     expect(res.headers.get('set-cookie')).toContain('session=;')

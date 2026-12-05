@@ -21,7 +21,7 @@ test('is served at /api/health', () => {
   expect(config.path).toBe('/api/health')
 })
 
-test('returns ok, the APP_ENV it runs in, and database: true', async () => {
+test('success: 200, ok, the APP_ENV it runs in, and database: true', async () => {
   vi.stubEnv('APP_ENV', 'development')
   databaseAnswers(true)
   const res = await health()
