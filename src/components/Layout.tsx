@@ -13,6 +13,7 @@ const navItems = [
   { to: '/learn', label: 'Learn' },
   { to: '/about', label: 'About' },
   { to: '/my-report', label: 'My Report' },
+  { to: '/premium', label: 'Premium' },
 ]
 
 function Layout() {
@@ -68,6 +69,11 @@ function Layout() {
                 <span className="text-sm text-slate-700 dark:text-slate-300">
                   {user.name ?? user.email}
                 </span>
+                {user.isPremium && (
+                  <span className="rounded-full bg-teal-700 px-2 py-0.5 text-xs font-semibold text-white">
+                    Premium
+                  </span>
+                )}
                 <button
                   type="button"
                   onClick={() => void signOut()}
