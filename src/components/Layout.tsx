@@ -1,5 +1,6 @@
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { useAuth } from '../auth/auth.ts'
+import { ConsentBanner, ConsentSettingsButton } from './ConsentBanner.tsx'
 import ThemeToggle from './ThemeToggle.tsx'
 
 const focusRing =
@@ -100,7 +101,9 @@ function Layout() {
         <p className="mt-1">
           In an emergency, call your local emergency number.
         </p>
+        <ConsentSettingsButton />
       </footer>
+      <ConsentBanner />
     </div>
   )
 }

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { useExploreData } from '../hooks/useExploreData.ts'
+import { track } from '../lib/analytics.ts'
 import {
   buildRankingRows,
   END_YEAR,
@@ -28,12 +29,11 @@ function RankingsPage() {
   const [direction, setDirection] = useState<SortDirection>('ascending')
 
   function handleSort(key: SortKey) {
-    if (key === sortKey) {
-      setDirection((d) => (d === 'ascending' ? 'descending' : 'ascending'))
-    } else {
-      setSortKey(key)
-      setDirection('ascending')
-    }
+    const next: SortDirection =
+      key === sortKey && direction === 'ascending' ? 'descending' : 'ascending'
+    setSortKey(key)
+    setDirection(next)
+    track('rankings_sorted', { sort_by: key, direction: next })
   }
 
   const rows =
