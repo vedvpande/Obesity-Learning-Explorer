@@ -1,4 +1,190 @@
 @import 'tailwindcss';
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/source-serif-4';
 
 /* Dark mode follows the .dark class on <html>, set by ThemeToggle. */
 @custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Design tokens. Every colour in the app comes from this list: Tailwind's
+ * default palette is switched off below, so a stray `bg-purple-500` simply
+ * does nothing. Text pairs are checked to WCAG AA (4.5:1) in both themes;
+ * input borders to 3:1.
+ *
+ * Light values follow the brand brief. Two were adjusted for contrast:
+ * muted text #6B7785 -> #667281 (4.3:1 -> 4.6:1 on the page background),
+ * and inputs use --line-strong because #DFE5E2 is only 1.3:1.
+ * Gold is for rules and marks, or text on navy only (2.5:1 on ivory).
+ */
+:root {
+  --navy: #10243a;
+  --navy-ink: #ffffff;
+  --navy-muted: #c9d3dc;
+
+  --page: #f8f9f6;
+  --surface: #ffffff;
+  --sunken: #f1f3ef;
+
+  --ink: #182533;
+  --ink-2: #526174;
+  --ink-3: #667281;
+
+  --line: #dfe5e2;
+  --line-strong: #7d8993;
+
+  --accent: #176b65;
+  --accent-hover: #0f524d;
+  --accent-ink: #ffffff;
+  --accent-soft: #e8f2f0;
+
+  --gold: #b69b65;
+
+  --danger: #b42318;
+  --danger-soft: #fef3f2;
+  --warning: #93370d;
+  --warning-soft: #fffaeb;
+  --success: #1f7a4d;
+  --success-soft: #ecf8f1;
+  --info: #1d5a8c;
+  --info-soft: #eef5fb;
+
+  --focus: #176b65;
+}
+
+.dark {
+  --navy: #13233a;
+  --navy-ink: #e6ebef;
+  --navy-muted: #aebbc7;
+
+  --page: #0c1825;
+  --surface: #13233a;
+  --sunken: #0f1d2f;
+
+  --ink: #e6ebef;
+  --ink-2: #aebbc7;
+  --ink-3: #95a3b1;
+
+  --line: #263a4e;
+  --line-strong: #5f7488;
+
+  --accent: #5ec4b8;
+  --accent-hover: #86d6cc;
+  --accent-ink: #0c1825;
+  --accent-soft: #15333a;
+
+  --gold: #d2bb8c;
+
+  --danger: #fda29b;
+  --danger-soft: #2a1a1f;
+  --warning: #fec84b;
+  --warning-soft: #2a2417;
+  --success: #75e0a7;
+  --success-soft: #132b25;
+  --info: #84b9f0;
+  --info-soft: #14263c;
+
+  --focus: #5ec4b8;
+}
+
+@theme inline {
+  --color-*: initial;
+  --color-white: #ffffff;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  --color-navy: var(--navy);
+  --color-navy-ink: var(--navy-ink);
+  --color-navy-muted: var(--navy-muted);
+  --color-page: var(--page);
+  --color-surface: var(--surface);
+  --color-sunken: var(--sunken);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
+  --color-gold: var(--gold);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-focus: var(--focus);
+}
+
+@theme {
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-serif: 'Source Serif 4 Variable', Georgia, 'Times New Roman', serif;
+
+  /* Type scale. Public pages use the serif display sizes; the signed-in
+     app uses app-title and the plain Tailwind sizes (sm = 14, base = 16). */
+  --text-meta: 0.8125rem;
+  --text-meta--line-height: 1.25rem;
+  --text-display: clamp(2.5rem, 1.5rem + 4vw, 4.5rem);
+  --text-display--line-height: 1.05;
+  --text-display--letter-spacing: -0.02em;
+  --text-title: clamp(2.25rem, 1.75rem + 1.6vw, 3rem);
+  --text-title--line-height: 1.1;
+  --text-title--letter-spacing: -0.015em;
+  --text-section: clamp(1.75rem, 1.4rem + 1.2vw, 2.25rem);
+  --text-section--line-height: 1.2;
+  --text-section--letter-spacing: -0.01em;
+  --text-app-title: clamp(1.75rem, 1.5rem + 0.8vw, 2.25rem);
+  --text-app-title--line-height: 1.2;
+
+  --tracking-label: 0.08em;
+
+  /* Radius: 4-8px only. */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+
+  --shadow-sm: 0 1px 2px rgb(16 36 58 / 0.06);
+  --shadow-md: 0 8px 24px rgb(16 36 58 / 0.12);
+
+  --container-prose: 42rem;
+  --container-page: 72rem;
+}
+
+@layer base {
+  html {
+    background-color: var(--page);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    background-color: var(--page);
+  }
+
+  ::selection {
+    background-color: var(--accent-soft);
+    color: var(--ink);
+  }
+
+  /* One focus style everywhere, so no component needs its own. */
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+    border-radius: var(--radius-sm);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      transition-duration: 0.01ms !important;
+      animation-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}

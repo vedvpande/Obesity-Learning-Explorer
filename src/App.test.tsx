@@ -16,7 +16,10 @@ test('renders the home heading', () => {
     </MemoryRouter>,
   )
   expect(
-    screen.getByRole('heading', { name: 'Obesity Learning Explorer' }),
+    screen.getByRole('heading', {
+      level: 1,
+      name: 'Understanding obesity through data and science.',
+    }),
   ).toBeInTheDocument()
 })
 
