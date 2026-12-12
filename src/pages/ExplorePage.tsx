@@ -4,6 +4,7 @@ import SaveFactForm from '../components/SaveFactForm.tsx'
 import { useExploreData } from '../hooks/useExploreData.ts'
 import { track } from '../lib/analytics.ts'
 import { buildFactSentence, latestRate } from '../lib/facts.ts'
+import { isValidRate } from '../lib/rates.ts'
 
 const focusRing =
   'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 dark:focus-visible:outline-teal-300'
@@ -24,6 +25,8 @@ function ExplorePage() {
       ? latestRate(explore.data.rates, country.code)
       : undefined
   const sentence = country && row ? buildFactSentence(country, row) : ''
+  // An impossible rate shows "No data": nothing to copy or save.
+  const citable = row !== undefined && isValidRate(row.ratePercent)
 
   function handleChange(value: string) {
     setCopyStatus('')
@@ -97,14 +100,18 @@ function ExplorePage() {
               <p data-testid="fact" className="mt-2 text-lg">
                 {sentence}
               </p>
-              <button
-                type="button"
-                onClick={handleCopy}
-                className={`mt-4 rounded-lg bg-teal-700 px-5 py-2 font-semibold text-white hover:bg-teal-800 ${focusRing}`}
-              >
-                Copy this fact
-              </button>
-              {country && row && <SaveFactForm country={country} row={row} />}
+              {citable && (
+                <button
+                  type="button"
+                  onClick={handleCopy}
+                  className={`mt-4 rounded-lg bg-teal-700 px-5 py-2 font-semibold text-white hover:bg-teal-800 ${focusRing}`}
+                >
+                  Copy this fact
+                </button>
+              )}
+              {citable && country && row && (
+                <SaveFactForm country={country} row={row} />
+              )}
             </section>
           )}
 

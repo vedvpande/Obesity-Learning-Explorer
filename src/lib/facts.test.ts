@@ -116,29 +116,22 @@ describe('buildFactSentence', () => {
     )
   })
 
-  // The cases below describe CURRENT behaviour. None of these values is a
-  // valid percentage, and the sentence prints them as-is. See QA report.
-  test('NaN rate is printed as "NaN%" (current behaviour, not acceptable)', () => {
-    expect(buildFactSentence(uk, row({ ratePercent: Number.NaN }))).toContain(
-      'NaN% of adults',
+  // A share of adults must be 0-100. Anything else is bad data, so there
+  // is nothing to cite: the sentence says "No data" with no number or %.
+  test.each([
+    ['NaN', Number.NaN],
+    ['negative', -5],
+    ['Infinity', Number.POSITIVE_INFINITY],
+    ['over 100', 150],
+  ])('%s rate shows "No data"', (_label, ratePercent) => {
+    expect(buildFactSentence(uk, row({ ratePercent }))).toBe(
+      'United Kingdom, 2022: No data.',
     )
   })
 
-  test('negative rate is printed as-is (current behaviour, not acceptable)', () => {
-    expect(buildFactSentence(uk, row({ ratePercent: -5 }))).toContain(
-      '-5.0% of adults',
-    )
-  })
-
-  test('Infinity rate is printed as "Infinity%" (current behaviour, not acceptable)', () => {
-    expect(
-      buildFactSentence(uk, row({ ratePercent: Number.POSITIVE_INFINITY })),
-    ).toContain('Infinity% of adults')
-  })
-
-  test('rate above 100 is printed as-is (current behaviour, not acceptable)', () => {
-    expect(buildFactSentence(uk, row({ ratePercent: 150 }))).toContain(
-      '150.0% of adults',
+  test('0 and 100 are still valid rates', () => {
+    expect(buildFactSentence(uk, row({ ratePercent: 100 }))).toContain(
+      'In 2022, 100.0% of adults',
     )
   })
 
@@ -170,6 +163,18 @@ describe('buildCitationList', () => {
       ]),
     ).toBe(
       'France, 2022: 17.2% of adults (18+) had obesity. Source: S1.\n' +
+        'Japan, 1990: 2.1% of adults (18+) had obesity. Source: S2.',
+    )
+  })
+
+  test('My Report shows "No data" for an impossible rate', () => {
+    expect(
+      buildCitationList([
+        { countryName: 'France', year: 2022, ratePercent: -1, source: 'S1' },
+        { countryName: 'Japan', year: 1990, ratePercent: 2.1, source: 'S2' },
+      ]),
+    ).toBe(
+      'France, 2022: No data.\n' +
         'Japan, 1990: 2.1% of adults (18+) had obesity. Source: S2.',
     )
   })
