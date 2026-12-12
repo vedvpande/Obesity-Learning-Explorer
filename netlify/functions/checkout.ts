@@ -5,7 +5,13 @@ import { checkMutation } from '../lib/csrf.ts'
 import { getDb } from '../lib/db.ts'
 import { error, methodNotAllowed, readJson, serverError } from '../lib/http.ts'
 import { requireUser } from '../lib/requireUser.ts'
-import { getStripe, premiumPriceId, siteOrigin } from '../lib/stripe.ts'
+import {
+  getStripe,
+  paymentsEnabled,
+  paymentsUnavailable,
+  premiumPriceId,
+  siteOrigin,
+} from '../lib/stripe.ts'
 
 // The body must be empty: the price, amount and user all come from the
 // server. Anything the browser adds (e.g. a priceId) is refused.
@@ -15,6 +21,7 @@ const checkoutBody = z.object({}).strict()
 // Signed-in users only. Creates a test-mode Stripe Checkout Session for the
 // Premium price and returns its URL. Card details go to Stripe, never here.
 export default async function handler(req: Request) {
+  if (!paymentsEnabled()) return paymentsUnavailable()
   if (req.method !== 'POST') return methodNotAllowed(['POST'])
   const blocked = checkMutation(req)
   if (blocked) return blocked

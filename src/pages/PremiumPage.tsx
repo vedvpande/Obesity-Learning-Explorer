@@ -6,6 +6,7 @@ import {
   ACTIVATION_POLL_MS,
   ACTIVATION_POLL_TRIES,
   goTo,
+  paymentsEnabled,
 } from '../lib/premium.ts'
 
 const focusRing =
@@ -46,6 +47,19 @@ function PremiumPage() {
       setError(err instanceof Error ? err.message : 'Something went wrong.')
       setBusy(false)
     }
+  }
+
+  // Stripe is a sandbox for the development and test sites only.
+  if (!paymentsEnabled()) {
+    return (
+      <div className="mx-auto w-full max-w-3xl px-4 py-12 sm:px-6">
+        <h1 className="text-3xl font-bold tracking-tight">Premium</h1>
+        <p className="mt-4 text-slate-700 dark:text-slate-300">
+          Payments are not available on this site. Every feature is free for
+          everyone.
+        </p>
+      </div>
+    )
   }
 
   return (

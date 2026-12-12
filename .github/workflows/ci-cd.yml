@@ -49,12 +49,14 @@ jobs:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
       SESSION_SECRET: ${{ secrets.SESSION_SECRET }}
       TURNSTILE_SECRET_KEY: ${{ secrets.TURNSTILE_SECRET_KEY }}
-      STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
-      STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
+      # Stripe is a sandbox for development and staging only: the production
+      # job never receives any Stripe setting.
+      STRIPE_SECRET_KEY: ${{ github.ref_name != 'main' && secrets.STRIPE_SECRET_KEY || '' }}
+      STRIPE_WEBHOOK_SECRET: ${{ github.ref_name != 'main' && secrets.STRIPE_WEBHOOK_SECRET || '' }}
       APP_ENV: ${{ vars.APP_ENV }}
       APP_URL: ${{ vars.APP_URL }}
       GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
-      STRIPE_PRICE_ID: ${{ vars.STRIPE_PRICE_ID }}
+      STRIPE_PRICE_ID: ${{ github.ref_name != 'main' && vars.STRIPE_PRICE_ID || '' }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -70,7 +72,12 @@ jobs:
           ENV_NAME: ${{ github.ref_name == 'main' && 'production' || (github.ref_name == 'test' && 'staging' || 'development') }}
         run: |
           ok=true
-          for name in DATABASE_URL SESSION_SECRET TURNSTILE_SECRET_KEY GOOGLE_CLIENT_ID TURNSTILE_SITE_KEY STRIPE_SECRET_KEY STRIPE_WEBHOOK_SECRET STRIPE_PRICE_ID; do
+          required="DATABASE_URL SESSION_SECRET TURNSTILE_SECRET_KEY GOOGLE_CLIENT_ID TURNSTILE_SITE_KEY"
+          # Payments (Stripe sandbox) exist on development and staging only.
+          if [ "$ENV_NAME" != "production" ]; then
+            required="$required STRIPE_SECRET_KEY STRIPE_WEBHOOK_SECRET STRIPE_PRICE_ID"
+          fi
+          for name in $required; do
             if [ -z "${!name}" ]; then
               echo "::error::$name is not set in the GitHub '$ENV_NAME' environment"
               ok=false
@@ -105,10 +112,17 @@ jobs:
           cat netlify/lib/build.ts
       - name: Deploy to Netlify
         run: |
+          STRIPE_ARGS=()
           if [ "$GITHUB_REF_NAME" = "main" ]; then
             TARGET="--prod"
           else
             TARGET="--alias=$GITHUB_REF_NAME"
+            # Stripe sandbox settings: development and staging only.
+            STRIPE_ARGS=(
+              --env="STRIPE_PRICE_ID=$STRIPE_PRICE_ID"
+              --secret-env="STRIPE_SECRET_KEY=$STRIPE_SECRET_KEY"
+              --secret-env="STRIPE_WEBHOOK_SECRET=$STRIPE_WEBHOOK_SECRET"
+            )
           fi
           npx netlify deploy $TARGET --no-build \
             --dir=dist --functions=netlify/functions \
@@ -116,9 +130,7 @@ jobs:
             --env="APP_ENV=$APP_ENV" \
             --env="APP_URL=$APP_URL" \
             --env="GOOGLE_CLIENT_ID=$GOOGLE_CLIENT_ID" \
-            --env="STRIPE_PRICE_ID=$STRIPE_PRICE_ID" \
             --secret-env="DATABASE_URL=$DATABASE_URL" \
             --secret-env="SESSION_SECRET=$SESSION_SECRET" \
             --secret-env="TURNSTILE_SECRET_KEY=$TURNSTILE_SECRET_KEY" \
-            --secret-env="STRIPE_SECRET_KEY=$STRIPE_SECRET_KEY" \
-            --secret-env="STRIPE_WEBHOOK_SECRET=$STRIPE_WEBHOOK_SECRET"
+            "${STRIPE_ARGS[@]}"

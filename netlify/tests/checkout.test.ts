@@ -202,3 +202,31 @@ describe('Premium and settings', () => {
     expect(res.headers.get('allow')).toBe('POST')
   })
 })
+
+describe('production has no payments (Stripe is a dev/staging sandbox)', () => {
+  test('APP_ENV=production: 404 for a signed-in user, Stripe never called', async () => {
+    vi.stubEnv('APP_ENV', 'production')
+    const res = await post('ann')
+    expect(res.status).toBe(404)
+    expect(await res.json()).toEqual({
+      error: 'Payments are not available on this site.',
+    })
+    expect(create).not.toHaveBeenCalled()
+  })
+
+  test('even with no Stripe settings at all, production answers 404 (not 500)', async () => {
+    vi.stubEnv('APP_ENV', 'production')
+    vi.stubEnv('STRIPE_SECRET_KEY', '')
+    vi.stubEnv('STRIPE_PRICE_ID', '')
+    expect((await post('ann')).status).toBe(404)
+    expect(errorLog).not.toHaveBeenCalled()
+  })
+
+  test.each(['development', 'staging', 'local'])(
+    'APP_ENV=%s: payments work',
+    async (env) => {
+      vi.stubEnv('APP_ENV', env)
+      expect((await post('ann')).status).toBe(200)
+    },
+  )
+})
