@@ -1,3 +1,9 @@
+// Payments are a Stripe SANDBOX on development and staging only. The
+// production build (VITE_APP_ENV=production) has no Premium.
+export function paymentsEnabled(): boolean {
+  return import.meta.env.VITE_APP_ENV !== 'production'
+}
+
 // After paying, Stripe tells our server (webhook) a moment later. While we
 // wait, the Premium page re-checks the sign-in state this often, this many
 // times.

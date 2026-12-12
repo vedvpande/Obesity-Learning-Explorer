@@ -158,6 +158,22 @@ test('signed in without Premium: no badge', async () => {
   expect(within(header).queryByText('Premium', { selector: 'span' })).toBeNull()
 })
 
+test('production build: no Premium link and no badge (Stripe is a sandbox)', async () => {
+  vi.stubEnv('VITE_APP_ENV', 'production')
+  vi.mocked(fetchMe).mockResolvedValue({ ...ANN, isPremium: true })
+  renderAt('/')
+  const header = screen.getByRole('banner')
+  expect(await within(header).findByText('Ann')).toBeInTheDocument()
+  expect(
+    within(screen.getByRole('navigation', { name: 'Main' })).queryByRole(
+      'link',
+      { name: 'Premium' },
+    ),
+  ).toBeNull()
+  expect(within(header).queryByText('Premium', { selector: 'span' })).toBeNull()
+  vi.unstubAllEnvs()
+})
+
 test('signed out: /my-report redirects to the login page', async () => {
   vi.mocked(fetchMe).mockResolvedValue(null)
   renderAt('/my-report')
