@@ -8,14 +8,19 @@ import {
 } from '../api/client.ts'
 import type { SavedFact } from '../api/types.ts'
 import { useAuth } from '../auth/auth.ts'
+import { Loading, LoadError } from '../components/ui/DataState.tsx'
+import Icon from '../components/ui/Icon.tsx'
+import PageHeader from '../components/ui/PageHeader.tsx'
+import {
+  buttonClass,
+  hintClass,
+  inputClass,
+  labelClass,
+  textLink,
+} from '../components/ui/styles.ts'
 import { track } from '../lib/analytics.ts'
 import { buildCitation, buildCitationList } from '../lib/facts.ts'
 import { NOTE_MAX_LENGTH } from '../lib/savedFactInput.ts'
-
-const focusRing =
-  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 dark:focus-visible:outline-teal-300'
-const linkClass = `font-semibold text-teal-700 underline hover:text-teal-800 dark:text-teal-300 dark:hover:text-teal-200 ${focusRing}`
-const smallButton = `mt-3 rounded-lg border border-slate-400 px-3 py-1.5 text-sm font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 ${focusRing}`
 
 function MyReportPage() {
   // RequireAuth makes sure we're signed in before this page shows.
@@ -101,130 +106,158 @@ function MyReportPage() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-3xl px-4 py-12 sm:px-6">
-      <h1 className="text-3xl font-bold tracking-tight">My Report</h1>
-      <p className="mt-2 text-slate-700 dark:text-slate-300">
-        Facts you have saved, with their sources, ready to cite.
-      </p>
+    <div className="mx-auto w-full max-w-page px-4 pt-6 pb-8 sm:px-6 lg:px-8">
+      <PageHeader
+        variant="app"
+        title="My Report"
+        lead="Facts you have saved, with their sources, ready to cite."
+      />
 
-      {user && loadFailed && (
-        <div role="alert" className="mt-8">
-          <p>Couldn't load your saved facts.</p>
-          <button type="button" onClick={retry} className={smallButton}>
-            Try again
-          </button>
-        </div>
-      )}
+      <div className="mt-8">
+        {user && loadFailed && (
+          <LoadError
+            message="Couldn't load your saved facts."
+            onRetry={retry}
+          />
+        )}
 
-      {user && !loadFailed && facts === null && (
-        <p role="status" className="mt-8">
-          Loading your saved facts…
-        </p>
-      )}
+        {user && !loadFailed && facts === null && (
+          <Loading label="Loading your saved facts…" />
+        )}
 
-      {user && facts?.length === 0 && (
-        <p className="mt-8">
-          You haven't saved any facts yet.{' '}
-          <Link to="/explore" className={linkClass}>
-            Look up a country
-          </Link>{' '}
-          and choose "Save to My Report".
-        </p>
-      )}
+        {user && facts?.length === 0 && (
+          <div className="rounded-lg border border-dashed border-line-strong px-6 py-12 text-center">
+            <Icon name="note" size={24} className="mx-auto text-ink-3" />
+            <p className="mt-3 text-ink">
+              You haven't saved any facts yet.{' '}
+              <Link to="/explore" className={textLink}>
+                Look up a country
+              </Link>{' '}
+              and choose "Save to My Report".
+            </p>
+          </div>
+        )}
 
-      {user && facts && facts.length > 0 && (
-        <>
-          <button
-            type="button"
-            onClick={handleCopyAll}
-            className={`mt-8 rounded-lg bg-teal-700 px-5 py-2 font-semibold text-white hover:bg-teal-800 ${focusRing}`}
+        {user && facts && facts.length > 0 && (
+          <section
+            aria-labelledby="facts-heading"
+            className="rounded-lg border border-line bg-surface shadow-sm"
           >
-            Copy all citations
-          </button>
-          <ul className="mt-6 space-y-4">
-            {facts.map((fact) => (
-              <li
-                key={fact.id}
-                className="rounded-xl border border-slate-200 p-4 dark:border-slate-700"
+            <div className="flex flex-col gap-3 border-b border-line px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+              <h2 id="facts-heading" className="text-lg font-semibold text-ink">
+                Saved facts{' '}
+                <span className="font-normal text-ink-2 tabular-nums">
+                  ({facts.length})
+                </span>
+              </h2>
+              <button
+                type="button"
+                onClick={handleCopyAll}
+                className={buttonClass('primary')}
               >
-                <p>{buildCitation(fact)}</p>
+                <Icon name="copy" size={16} />
+                Copy all citations
+              </button>
+            </div>
 
-                {editingId === fact.id ? (
-                  <form
-                    onSubmit={(e) => handleSaveNote(e, fact)}
-                    className="mt-3"
+            <ul className="divide-y divide-line">
+              {facts.map((fact, i) => (
+                <li
+                  key={fact.id}
+                  className="grid grid-cols-[2rem_1fr] gap-x-3 px-4 py-5 sm:px-6"
+                >
+                  <span
+                    aria-hidden="true"
+                    className="pt-0.5 font-serif text-sm font-semibold text-ink-2 tabular-nums"
                   >
-                    <label
-                      htmlFor={`note-${fact.id}`}
-                      className="block text-sm font-semibold"
-                    >
-                      Note for {fact.countryName}, {fact.year}
-                    </label>
-                    <textarea
-                      id={`note-${fact.id}`}
-                      value={draft}
-                      maxLength={NOTE_MAX_LENGTH}
-                      rows={2}
-                      aria-describedby={`note-${fact.id}-hint`}
-                      onChange={(e) => setDraft(e.target.value)}
-                      className={`mt-1 w-full rounded-lg border border-slate-400 bg-white px-3 py-2 dark:bg-slate-800 ${focusRing}`}
-                    />
-                    <p
-                      id={`note-${fact.id}-hint`}
-                      className="mt-1 text-sm text-slate-700 dark:text-slate-300"
-                    >
-                      Don't include personal health information. {draft.length}/
-                      {NOTE_MAX_LENGTH}
-                    </p>
-                    <div className="flex flex-wrap gap-2">
-                      <button type="submit" className={smallButton}>
-                        Save note
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setEditingId(null)}
-                        className={smallButton}
-                      >
-                        Cancel
-                      </button>
-                    </div>
-                  </form>
-                ) : (
-                  <>
-                    {fact.note && (
-                      <p className="mt-2 text-sm text-slate-700 dark:text-slate-300">
-                        Note: {fact.note}
-                      </p>
-                    )}
-                    <div className="flex flex-wrap gap-2">
-                      <button
-                        type="button"
-                        onClick={() => startEdit(fact)}
-                        aria-label={`Edit note for ${fact.countryName}, ${fact.year}`}
-                        className={smallButton}
-                      >
-                        Edit note
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleDelete(fact)}
-                        aria-label={`Delete ${fact.countryName}, ${fact.year}`}
-                        className={smallButton}
-                      >
-                        Delete
-                      </button>
-                    </div>
-                  </>
-                )}
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
+                    [{i + 1}]
+                  </span>
+                  <div className="min-w-0">
+                    <p className="leading-7 text-ink">{buildCitation(fact)}</p>
 
-      <p aria-live="polite" className="mt-4 min-h-6 text-sm">
-        {message}
-      </p>
+                    {editingId === fact.id ? (
+                      <form
+                        onSubmit={(e) => handleSaveNote(e, fact)}
+                        className="mt-4"
+                      >
+                        <label
+                          htmlFor={`note-${fact.id}`}
+                          className={labelClass}
+                        >
+                          Note for {fact.countryName}, {fact.year}
+                        </label>
+                        <textarea
+                          id={`note-${fact.id}`}
+                          value={draft}
+                          maxLength={NOTE_MAX_LENGTH}
+                          rows={2}
+                          aria-describedby={`note-${fact.id}-hint`}
+                          onChange={(e) => setDraft(e.target.value)}
+                          className={`${inputClass} mt-2`}
+                        />
+                        <p
+                          id={`note-${fact.id}-hint`}
+                          className={`${hintClass} mt-2`}
+                        >
+                          Don't include personal health information.{' '}
+                          {draft.length}/{NOTE_MAX_LENGTH}
+                        </p>
+                        <div className="mt-3 flex flex-wrap gap-2">
+                          <button
+                            type="submit"
+                            className={buttonClass('primary', 'sm')}
+                          >
+                            Save note
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setEditingId(null)}
+                            className={buttonClass('secondary', 'sm')}
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      </form>
+                    ) : (
+                      <>
+                        {fact.note && (
+                          <p className="mt-2 border-l-2 border-line pl-3 text-sm text-ink-2">
+                            Note: {fact.note}
+                          </p>
+                        )}
+                        <div className="mt-3 flex flex-wrap gap-1">
+                          <button
+                            type="button"
+                            onClick={() => startEdit(fact)}
+                            aria-label={`Edit note for ${fact.countryName}, ${fact.year}`}
+                            className={`${buttonClass('quiet', 'sm')} -ml-3`}
+                          >
+                            <Icon name="note" size={16} />
+                            Edit note
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDelete(fact)}
+                            aria-label={`Delete ${fact.countryName}, ${fact.year}`}
+                            className={`${buttonClass('quiet', 'sm')} hover:text-danger`}
+                          >
+                            <Icon name="trash" size={16} />
+                            Delete
+                          </button>
+                        </div>
+                      </>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        <p aria-live="polite" className="mt-4 min-h-6 text-sm text-ink">
+          {message}
+        </p>
+      </div>
     </div>
   )
 }

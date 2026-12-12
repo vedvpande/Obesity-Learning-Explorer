@@ -1,4 +1,5 @@
 import type { Country, RateRow } from '../api/types.ts'
+import { OWID_SOURCE } from '../db/seedData.ts'
 import { isValidRate, NO_DATA } from './rates.ts'
 
 export function latestRate(rates: RateRow[], countryCode: string) {
@@ -43,4 +44,14 @@ export function buildCitation(fact: Citable) {
 
 export function buildCitationList(facts: Citable[]) {
   return facts.map(buildCitation).join('\n')
+}
+
+// A real example (United Kingdom, 2022, from data/obesity_countries.csv),
+// used on Learn and the sign-in page to show what a citation looks like.
+export const EXAMPLE_COUNTRY: Country = { code: 'GBR', name: 'United Kingdom' }
+export const EXAMPLE_ROW: RateRow = {
+  countryCode: 'GBR',
+  year: 2022,
+  ratePercent: 26.99364,
+  source: OWID_SOURCE,
 }

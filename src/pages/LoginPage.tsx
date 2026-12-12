@@ -4,6 +4,10 @@ import { signInWithGoogle } from '../api/client.ts'
 import { safeNext, useAuth } from '../auth/auth.ts'
 import { loadScript } from '../lib/loadScript.ts'
 import { track } from '../lib/analytics.ts'
+import { Loading } from '../components/ui/DataState.tsx'
+import Icon from '../components/ui/Icon.tsx'
+import Notice from '../components/ui/Notice.tsx'
+import PageHeader from '../components/ui/PageHeader.tsx'
 
 const TURNSTILE_SRC =
   'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'
@@ -102,63 +106,107 @@ function LoginPage() {
 
   if (status === 'signedIn') return <Navigate to={next} replace />
 
+  const humanDone = turnstileToken !== null
+
   return (
-    <div className="mx-auto w-full max-w-md px-4 py-12 sm:px-6">
-      <h1 className="text-3xl font-bold tracking-tight">Sign in</h1>
-      <p className="mt-2 text-slate-700 dark:text-slate-300">
-        Sign in with your Google account to save facts to My Report. We only
-        keep your name and email, never health information.
-      </p>
+    <div>
+      <PageHeader
+        variant="app"
+        title="Sign in"
+        lead="Sign in with your Google account to save facts to My Report. We only keep your name and email, never health information."
+      />
 
       {!configured && (
-        <p role="alert" className="mt-8">
+        <Notice tone="warning" role="alert" className="mt-8">
           Sign-in isn't set up on this site yet.
-        </p>
+        </Notice>
       )}
 
       {configured && status === 'loading' && (
-        <p role="status" className="mt-8">
-          Checking sign-in…
-        </p>
+        <div className="mt-8">
+          <Loading label="Checking sign-in…" />
+        </div>
       )}
 
       {configured && status === 'signedOut' && (
-        <>
-          <section aria-labelledby="human-check" className="mt-8">
-            <h2 id="human-check" className="text-lg font-semibold">
-              1. Quick human check
-            </h2>
-            <div ref={turnstileBox} data-testid="turnstile" className="mt-3" />
-          </section>
-
-          <section aria-labelledby="google-step" className="mt-8">
-            <h2 id="google-step" className="text-lg font-semibold">
-              2. Sign in with Google
-            </h2>
-            {turnstileToken ? (
-              <div
-                ref={googleBox}
-                data-testid="google-button"
-                className="mt-3"
-              />
-            ) : (
-              <p className="mt-2 text-sm text-slate-700 dark:text-slate-300">
-                Complete the human check first.
+        <ol className="mt-10 space-y-0">
+          <li className="relative pb-8 pl-12">
+            <StepMarker number={1} done={humanDone} />
+            <span
+              aria-hidden="true"
+              className="absolute top-8 bottom-0 left-4 w-px bg-line"
+            />
+            <section aria-labelledby="human-check">
+              <h2
+                id="human-check"
+                className="pt-1 text-base font-semibold text-ink"
+              >
+                1. Quick human check
+              </h2>
+              <p className="mt-1 text-sm text-ink-2">
+                Stops automated sign-ups. It usually completes on its own.
               </p>
-            )}
-          </section>
-        </>
+              <div
+                ref={turnstileBox}
+                data-testid="turnstile"
+                className="mt-4 min-h-16"
+              />
+            </section>
+          </li>
+          <li className="relative pl-12">
+            <StepMarker number={2} done={false} />
+            <section aria-labelledby="google-step">
+              <h2
+                id="google-step"
+                className="pt-1 text-base font-semibold text-ink"
+              >
+                2. Sign in with Google
+              </h2>
+              {turnstileToken ? (
+                <div
+                  ref={googleBox}
+                  data-testid="google-button"
+                  className="mt-4 min-h-11"
+                />
+              ) : (
+                <p className="mt-1 text-sm text-ink-2">
+                  Complete the human check first.
+                </p>
+              )}
+            </section>
+          </li>
+        </ol>
       )}
 
-      <p aria-live="polite" className="mt-6 min-h-6 text-sm">
+      <p aria-live="polite" className="mt-6 min-h-6 text-sm text-ink-2">
         {message}
       </p>
       {error && (
-        <p role="alert" className="mt-2 text-sm">
+        <Notice tone="error" role="alert" className="mt-2">
           {error}
-        </p>
+        </Notice>
       )}
+
+      <p className="mt-8 border-t border-line pt-6 text-sm leading-6 text-ink-2">
+        New here? Signing in for the first time creates your account. You can
+        use every other page without signing in.
+      </p>
     </div>
+  )
+}
+
+function StepMarker({ number, done }: { number: number; done: boolean }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={`absolute top-0 left-0 flex size-8 items-center justify-center rounded-full border text-sm font-semibold tabular-nums ${
+        done
+          ? 'border-accent bg-accent text-accent-ink'
+          : 'border-line-strong bg-surface text-ink'
+      }`}
+    >
+      {done ? <Icon name="check" size={16} /> : number}
+    </span>
   )
 }
 
