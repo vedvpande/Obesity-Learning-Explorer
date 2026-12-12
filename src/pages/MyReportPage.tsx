@@ -8,6 +8,7 @@ import {
 } from '../api/client.ts'
 import type { SavedFact } from '../api/types.ts'
 import { useAuth } from '../auth/auth.ts'
+import { track } from '../lib/analytics.ts'
 import { buildCitation, buildCitationList } from '../lib/facts.ts'
 import { NOTE_MAX_LENGTH } from '../lib/savedFactInput.ts'
 
@@ -31,7 +32,9 @@ function MyReportPage() {
     let cancelled = false
     listSavedFacts().then(
       (list) => {
-        if (!cancelled) setFacts(list)
+        if (cancelled) return
+        setFacts(list)
+        track('report_viewed', { fact_count: list.length })
       },
       (err: unknown) => {
         if (cancelled) return
@@ -57,6 +60,7 @@ function MyReportPage() {
       await deleteSavedFact(fact.id)
       setFacts((list) => list?.filter((f) => f.id !== fact.id) ?? null)
       setMessage(`Deleted ${fact.countryName}, ${fact.year}.`)
+      track('fact_deleted')
     } catch {
       setMessage("Couldn't delete that fact. Try again.")
     }
@@ -78,6 +82,7 @@ function MyReportPage() {
       )
       setEditingId(null)
       setMessage(`Note saved for ${fact.countryName}, ${fact.year}.`)
+      track('note_edited')
     } catch (err) {
       setMessage(
         `Couldn't save the note: ${err instanceof Error ? err.message : 'try again.'}`,
@@ -89,6 +94,7 @@ function MyReportPage() {
     try {
       await navigator.clipboard.writeText(buildCitationList(facts ?? []))
       setMessage(`Copied ${facts?.length ?? 0} citations.`)
+      track('fact_copied', { source: 'report', fact_count: facts?.length ?? 0 })
     } catch {
       setMessage("Couldn't copy. Select the citations and copy them yourself.")
     }
