@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router'
 import { useAuth } from '../auth/auth.ts'
 import { NOTE_MAX_LENGTH } from '../lib/savedFactInput.ts'
 import { createSavedFact } from '../api/client.ts'
+import { track } from '../lib/analytics.ts'
 import type { Country, RateRow } from '../api/types.ts'
 
 const focusRing =
@@ -43,6 +44,7 @@ function SaveFactForm({ country, row }: Props) {
       await createSavedFact({ countryCode: country.code, year: row.year, note })
       setNote('')
       setStatus('saved')
+      track('fact_saved', { country: country.code })
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Something went wrong.')
       setStatus('error')
