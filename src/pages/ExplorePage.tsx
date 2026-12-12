@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useSearchParams } from 'react-router'
 import SaveFactForm from '../components/SaveFactForm.tsx'
 import { useExploreData } from '../hooks/useExploreData.ts'
+import { track } from '../lib/analytics.ts'
 import { buildFactSentence, latestRate } from '../lib/facts.ts'
 
 const focusRing =
@@ -27,12 +28,14 @@ function ExplorePage() {
   function handleChange(value: string) {
     setCopyStatus('')
     setSearchParams(value ? { country: value } : {})
+    if (value) track('country_looked_up', { country: value })
   }
 
   async function handleCopy() {
     try {
       await navigator.clipboard.writeText(sentence)
       setCopyStatus('Copied')
+      track('fact_copied', { source: 'explore', fact_count: 1 })
     } catch {
       setCopyStatus("Couldn't copy. Select the sentence and copy it yourself.")
     }

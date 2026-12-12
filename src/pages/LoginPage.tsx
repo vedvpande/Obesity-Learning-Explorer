@@ -3,6 +3,7 @@ import { Navigate, useNavigate, useSearchParams } from 'react-router'
 import { signInWithGoogle } from '../api/client.ts'
 import { safeNext, useAuth } from '../auth/auth.ts'
 import { loadScript } from '../lib/loadScript.ts'
+import { track } from '../lib/analytics.ts'
 
 const TURNSTILE_SRC =
   'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'
@@ -72,6 +73,7 @@ function LoginPage() {
             try {
               await signInWithGoogle(credential, turnstileToken)
               await refresh()
+              track('signed_in')
               navigate(next, { replace: true })
             } catch (err) {
               setMessage('')
