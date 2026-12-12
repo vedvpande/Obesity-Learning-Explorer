@@ -83,54 +83,55 @@ describe('buildFactSentence', () => {
     )
   })
 
-  test('keeps two decimal places as given (26.95)', () => {
+  test('rounds the real data to one decimal (26.99364 -> 27.0)', () => {
+    expect(buildFactSentence(uk, row({ ratePercent: 26.99364 }))).toContain(
+      'In 2022, 27.0% of adults',
+    )
+  })
+
+  test('rounds halves up, even where toFixed would not (26.95 -> 27.0)', () => {
     expect(buildFactSentence(uk, row({ ratePercent: 26.95 }))).toContain(
-      '26.95% of adults',
+      '27.0% of adults',
+    )
+    expect(buildFactSentence(uk, row({ ratePercent: 26.94 }))).toContain(
+      '26.9% of adults',
     )
   })
 
-  test('shows a whole number without a trailing .0 (27.0 -> 27)', () => {
-    expect(buildFactSentence(uk, row({ ratePercent: 27.0 }))).toContain(
-      'In 2022, 27% of adults',
+  test('always shows one decimal, so numbers line up (27 -> 27.0)', () => {
+    expect(buildFactSentence(uk, row({ ratePercent: 27 }))).toContain(
+      'In 2022, 27.0% of adults',
     )
   })
 
-  test('shows 0 as "0%"', () => {
+  test('shows 0 as "0.0%"', () => {
     expect(buildFactSentence(uk, row({ ratePercent: 0 }))).toContain(
-      'In 2022, 0% of adults',
+      'In 2022, 0.0% of adults',
     )
   })
 
-  test('does not round floating point noise (current behaviour)', () => {
-    // 0.1 + 0.2 is 0.30000000000000004 in JS; the sentence prints it raw.
+  test('floating point noise disappears (0.1 + 0.2 -> 0.3)', () => {
     expect(buildFactSentence(uk, row({ ratePercent: 0.1 + 0.2 }))).toContain(
-      '0.30000000000000004% of adults',
+      'In 2022, 0.3% of adults',
     )
   })
 
-  // The cases below describe CURRENT behaviour. None of these values is a
-  // valid percentage, and the sentence prints them as-is. See QA report.
-  test('NaN rate is printed as "NaN%" (current behaviour, not acceptable)', () => {
-    expect(buildFactSentence(uk, row({ ratePercent: Number.NaN }))).toContain(
-      'NaN% of adults',
+  // A share of adults must be 0-100. Anything else is bad data, so there
+  // is nothing to cite: the sentence says "No data" with no number or %.
+  test.each([
+    ['NaN', Number.NaN],
+    ['negative', -5],
+    ['Infinity', Number.POSITIVE_INFINITY],
+    ['over 100', 150],
+  ])('%s rate shows "No data"', (_label, ratePercent) => {
+    expect(buildFactSentence(uk, row({ ratePercent }))).toBe(
+      'United Kingdom, 2022: No data.',
     )
   })
 
-  test('negative rate is printed as-is (current behaviour, not acceptable)', () => {
-    expect(buildFactSentence(uk, row({ ratePercent: -5 }))).toContain(
-      '-5% of adults',
-    )
-  })
-
-  test('Infinity rate is printed as "Infinity%" (current behaviour, not acceptable)', () => {
-    expect(
-      buildFactSentence(uk, row({ ratePercent: Number.POSITIVE_INFINITY })),
-    ).toContain('Infinity% of adults')
-  })
-
-  test('rate above 100 is printed as-is (current behaviour, not acceptable)', () => {
-    expect(buildFactSentence(uk, row({ ratePercent: 150 }))).toContain(
-      '150% of adults',
+  test('0 and 100 are still valid rates', () => {
+    expect(buildFactSentence(uk, row({ ratePercent: 100 }))).toContain(
+      'In 2022, 100.0% of adults',
     )
   })
 
@@ -163,6 +164,33 @@ describe('buildCitationList', () => {
     ).toBe(
       'France, 2022: 17.2% of adults (18+) had obesity. Source: S1.\n' +
         'Japan, 1990: 2.1% of adults (18+) had obesity. Source: S2.',
+    )
+  })
+
+  test('My Report shows "No data" for an impossible rate', () => {
+    expect(
+      buildCitationList([
+        { countryName: 'France', year: 2022, ratePercent: -1, source: 'S1' },
+        { countryName: 'Japan', year: 1990, ratePercent: 2.1, source: 'S2' },
+      ]),
+    ).toBe(
+      'France, 2022: No data.\n' +
+        'Japan, 1990: 2.1% of adults (18+) had obesity. Source: S2.',
+    )
+  })
+
+  test('My Report citations are rounded the same way', () => {
+    expect(
+      buildCitationList([
+        {
+          countryName: 'United Kingdom',
+          year: 2022,
+          ratePercent: 26.99364,
+          source: 'S',
+        },
+      ]),
+    ).toBe(
+      'United Kingdom, 2022: 27.0% of adults (18+) had obesity. Source: S.',
     )
   })
 

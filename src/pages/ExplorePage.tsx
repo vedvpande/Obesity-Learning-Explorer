@@ -16,6 +16,7 @@ import {
   pageContainer,
   textLink,
 } from '../components/ui/styles.ts'
+import { isValidRate } from '../lib/rates.ts'
 
 function ExplorePage() {
   const explore = useExploreData()
@@ -33,6 +34,8 @@ function ExplorePage() {
       ? latestRate(explore.data.rates, country.code)
       : undefined
   const sentence = country && row ? buildFactSentence(country, row) : ''
+  // An impossible rate shows "No data": nothing to copy or save.
+  const citable = row !== undefined && isValidRate(row.ratePercent)
 
   function handleChange(value: string) {
     setCopyStatus('')
@@ -119,17 +122,21 @@ function ExplorePage() {
                     </h2>
                     <p className="mt-3 flex flex-wrap items-baseline gap-x-4 gap-y-1">
                       <span className="font-serif text-title font-semibold text-ink tabular-nums">
-                        {formatRate(row.ratePercent)}%
+                        {citable
+                          ? `${formatRate(row.ratePercent)}%`
+                          : 'No data'}
                       </span>
                       <span className="text-ink-2">
                         of adults in {country.name}, {row.year}
                       </span>
                     </p>
-                    {start && start.year !== row.year && (
-                      <p className="mt-2 text-sm text-ink-2 tabular-nums">
-                        In {start.year}: {formatRate(start.ratePercent)}%
-                      </p>
-                    )}
+                    {start &&
+                      start.year !== row.year &&
+                      isValidRate(start.ratePercent) && (
+                        <p className="mt-2 text-sm text-ink-2 tabular-nums">
+                          In {start.year}: {formatRate(start.ratePercent)}%
+                        </p>
+                      )}
                   </div>
 
                   <div className="px-6 py-6 sm:px-8">
@@ -142,23 +149,25 @@ function ExplorePage() {
                     >
                       {sentence}
                     </p>
-                    <div className="mt-6 flex flex-wrap items-center gap-4">
-                      <button
-                        type="button"
-                        onClick={handleCopy}
-                        className={buttonClass('primary')}
-                      >
-                        <Icon name="copy" size={16} />
-                        Copy this fact
-                      </button>
-                      <p
-                        aria-live="polite"
-                        className="min-h-6 text-sm text-ink-2"
-                      >
-                        {copyStatus}
-                      </p>
-                    </div>
-                    <SaveFactForm country={country} row={row} />
+                    {citable && (
+                      <div className="mt-6 flex flex-wrap items-center gap-4">
+                        <button
+                          type="button"
+                          onClick={handleCopy}
+                          className={buttonClass('primary')}
+                        >
+                          <Icon name="copy" size={16} />
+                          Copy this fact
+                        </button>
+                        <p
+                          aria-live="polite"
+                          className="min-h-6 text-sm text-ink-2"
+                        >
+                          {copyStatus}
+                        </p>
+                      </div>
+                    )}
+                    {citable && <SaveFactForm country={country} row={row} />}
                   </div>
                 </section>
               ) : (

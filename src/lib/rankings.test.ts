@@ -95,6 +95,29 @@ test('sorts numbers in both directions, with no data always last', () => {
   ])
 })
 
+test('negative, over-100 and infinite values become no data', () => {
+  const rows = buildRankingRows(
+    [
+      { code: 'AAA', name: 'A' },
+      { code: 'BBB', name: 'B' },
+    ],
+    [
+      rate('AAA', 1990, -3),
+      rate('AAA', 2022, 20),
+      rate('BBB', 1990, 10),
+      rate('BBB', 2022, 150),
+    ],
+  )
+  expect(rows[0]).toMatchObject({ rate1990: undefined, change: undefined })
+  expect(rows[1]).toMatchObject({ rate2022: undefined, change: undefined })
+  expect(
+    buildRankingRows(
+      [{ code: 'CCC', name: 'C' }],
+      [rate('CCC', 2022, Number.POSITIVE_INFINITY)],
+    )[0],
+  ).toMatchObject({ rate2022: undefined })
+})
+
 test('does not change the original array', () => {
   const before = names(rows)
   sortRows(rows, 'rate2022', 'descending')
