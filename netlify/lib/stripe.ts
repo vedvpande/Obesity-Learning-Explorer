@@ -1,5 +1,17 @@
 import Stripe from 'stripe'
 import { ConfigError } from './config.ts'
+import { error } from './http.ts'
+
+// Stripe is a SANDBOX for development and staging only. On production
+// (APP_ENV=production) the payment endpoints do not exist: they answer 404
+// before reading any Stripe setting.
+export function paymentsEnabled(): boolean {
+  return process.env.APP_ENV?.trim() !== 'production'
+}
+
+export function paymentsUnavailable(): Response {
+  return error(404, 'Payments are not available on this site.')
+}
 
 // Stripe runs in its SANDBOX only. With anything other than a test key the
 // server refuses to run, so no real money can ever be taken.

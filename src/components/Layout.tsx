@@ -1,5 +1,6 @@
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { useAuth } from '../auth/auth.ts'
+import { paymentsEnabled } from '../lib/premium.ts'
 import { ConsentBanner, ConsentSettingsButton } from './ConsentBanner.tsx'
 import ThemeToggle from './ThemeToggle.tsx'
 
@@ -44,23 +45,25 @@ function Layout() {
             className="order-3 w-full sm:order-none sm:w-auto sm:flex-1"
           >
             <ul className="flex flex-wrap gap-x-4 gap-y-1">
-              {navItems.map((item) => (
-                <li key={item.to}>
-                  <NavLink
-                    to={item.to}
-                    end
-                    className={({ isActive }) =>
-                      `rounded px-1 py-1 ${focusRing} ${
-                        isActive
-                          ? 'font-semibold text-teal-700 underline underline-offset-4 dark:text-teal-300'
-                          : 'text-slate-700 hover:text-teal-700 dark:text-slate-300 dark:hover:text-teal-300'
-                      }`
-                    }
-                  >
-                    {item.label}
-                  </NavLink>
-                </li>
-              ))}
+              {navItems
+                .filter((item) => item.to !== '/premium' || paymentsEnabled())
+                .map((item) => (
+                  <li key={item.to}>
+                    <NavLink
+                      to={item.to}
+                      end
+                      className={({ isActive }) =>
+                        `rounded px-1 py-1 ${focusRing} ${
+                          isActive
+                            ? 'font-semibold text-teal-700 underline underline-offset-4 dark:text-teal-300'
+                            : 'text-slate-700 hover:text-teal-700 dark:text-slate-300 dark:hover:text-teal-300'
+                        }`
+                      }
+                    >
+                      {item.label}
+                    </NavLink>
+                  </li>
+                ))}
             </ul>
           </nav>
           <div className="ml-auto flex items-center gap-2 sm:ml-0">
@@ -69,7 +72,7 @@ function Layout() {
                 <span className="text-sm text-slate-700 dark:text-slate-300">
                   {user.name ?? user.email}
                 </span>
-                {user.isPremium && (
+                {user.isPremium && paymentsEnabled() && (
                   <span className="rounded-full bg-teal-700 px-2 py-0.5 text-xs font-semibold text-white">
                     Premium
                   </span>

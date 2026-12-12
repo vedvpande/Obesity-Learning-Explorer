@@ -124,3 +124,23 @@ test('back after paying, webhook not here yet: keeps checking, then explains', (
   expect(auth.refresh).toHaveBeenCalledTimes(ACTIVATION_POLL_TRIES)
   expect(screen.getByText(/taking longer than usual/)).toBeInTheDocument()
 })
+
+describe('production build (VITE_APP_ENV=production)', () => {
+  beforeEach(() => vi.stubEnv('VITE_APP_ENV', 'production'))
+  afterEach(() => vi.unstubAllEnvs())
+
+  test('says payments are not available, with no button or test card', () => {
+    renderAt('/premium?checkout=success')
+    expect(
+      screen.getByText(/Payments are not available on this site/),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('button')).toBeNull()
+    expect(screen.queryByText('4242 4242 4242 4242')).toBeNull()
+    expect(screen.queryByText(/Payment received/)).toBeNull()
+  })
+
+  test('signed out: no sign-in-to-upgrade link either', () => {
+    renderAt('/premium', authValue('signedOut'))
+    expect(screen.queryByRole('link', { name: /upgrade/i })).toBeNull()
+  })
+})
