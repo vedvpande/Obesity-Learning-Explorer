@@ -60,7 +60,12 @@ export async function fetchExploreData(): Promise<ExploreData> {
 
 // --- Sign-in -------------------------------------------------------------
 
-export type SignedInUser = { name: string | null; email: string }
+// isPremium comes from /api/auth/me (the sign-in response leaves it out).
+export type SignedInUser = {
+  name: string | null
+  email: string
+  isPremium?: boolean
+}
 
 // Who is signed in? null when signed out (401) or the server can't be reached.
 export async function fetchMe(): Promise<SignedInUser | null> {
@@ -80,6 +85,17 @@ export function signInWithGoogle(credential: string, turnstileToken: string) {
 
 export function signOut() {
   return request<void>('/api/auth/logout', { method: 'POST' })
+}
+
+// --- Premium (Stripe Checkout, test mode) ---------------------------------
+
+// Asks the server for a Checkout page. The body is empty on purpose: the
+// price and the user come from the server, never from the browser.
+export function startCheckout() {
+  return request<{ url: string }>('/api/checkout', {
+    method: 'POST',
+    body: JSON.stringify({}),
+  })
 }
 
 // --- My Report -------------------------------------------------------------

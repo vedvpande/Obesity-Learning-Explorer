@@ -42,6 +42,7 @@ const pages = [
   ['/learn', 'Learn', 'Learn'],
   ['/about', 'About Obesity Learning Explorer', 'About'],
   ['/my-report', 'My Report', 'My Report'],
+  ['/premium', 'Premium', 'Premium'],
 ] as const
 
 // My Report needs sign-in; every other page is public.
@@ -137,6 +138,24 @@ test('signed in: the header shows my name and Sign out works', async () => {
     await screen.findByRole('link', { name: 'Sign in' }),
   ).toBeInTheDocument()
   expect(signOut).toHaveBeenCalledTimes(1)
+})
+
+test('signed in with Premium: the header shows a Premium badge', async () => {
+  vi.mocked(fetchMe).mockResolvedValue({ ...ANN, isPremium: true })
+  renderAt('/')
+  const header = screen.getByRole('banner')
+  expect(await within(header).findByText('Ann')).toBeInTheDocument()
+  expect(
+    within(header).getByText('Premium', { selector: 'span' }),
+  ).toBeVisible()
+})
+
+test('signed in without Premium: no badge', async () => {
+  vi.mocked(fetchMe).mockResolvedValue({ ...ANN, isPremium: false })
+  renderAt('/')
+  const header = screen.getByRole('banner')
+  expect(await within(header).findByText('Ann')).toBeInTheDocument()
+  expect(within(header).queryByText('Premium', { selector: 'span' })).toBeNull()
 })
 
 test('signed out: /my-report redirects to the login page', async () => {

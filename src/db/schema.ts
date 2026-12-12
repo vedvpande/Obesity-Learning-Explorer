@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm'
 import {
+  boolean,
   char,
   check,
   index,
@@ -61,7 +62,19 @@ export const users = pgTable('users', {
   googleSub: text('google_sub').notNull().unique(),
   email: text('email').notNull(),
   name: text('name'),
+  // Set to true by the Stripe webhook after a paid test-mode Checkout.
+  isPremium: boolean('is_premium').notNull().default(false),
   ...timestamps,
+})
+
+// Stripe webhook events we have already handled, so a repeated delivery of
+// the same event (Stripe retries) is processed only once.
+export const stripeEvents = pgTable('stripe_events', {
+  id: text('id').primaryKey(), // Stripe's event id, e.g. evt_...
+  type: text('type').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true })
+    .notNull()
+    .defaultNow(),
 })
 
 // My Report: facts a user saved. Rate and source are copied at save time
