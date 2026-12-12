@@ -54,6 +54,7 @@ jobs:
       APP_ENV: ${{ vars.APP_ENV }}
       APP_URL: ${{ vars.APP_URL }}
       GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
+      STRIPE_PRICE_ID: ${{ vars.STRIPE_PRICE_ID }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -69,7 +70,7 @@ jobs:
           ENV_NAME: ${{ github.ref_name == 'main' && 'production' || (github.ref_name == 'test' && 'staging' || 'development') }}
         run: |
           ok=true
-          for name in DATABASE_URL SESSION_SECRET TURNSTILE_SECRET_KEY GOOGLE_CLIENT_ID TURNSTILE_SITE_KEY; do
+          for name in DATABASE_URL SESSION_SECRET TURNSTILE_SECRET_KEY GOOGLE_CLIENT_ID TURNSTILE_SITE_KEY STRIPE_SECRET_KEY STRIPE_WEBHOOK_SECRET STRIPE_PRICE_ID; do
             if [ -z "${!name}" ]; then
               echo "::error::$name is not set in the GitHub '$ENV_NAME' environment"
               ok=false
@@ -77,6 +78,11 @@ jobs:
           done
           if [ -n "$SESSION_SECRET" ] && [ "${#SESSION_SECRET}" -lt 32 ]; then
             echo "::error::SESSION_SECRET in the GitHub '$ENV_NAME' environment is shorter than 32 characters"
+            ok=false
+          fi
+          # Stripe sandbox only: never deploy with a live key.
+          if [ -n "$STRIPE_SECRET_KEY" ] && [[ "$STRIPE_SECRET_KEY" != sk_test_* ]]; then
+            echo "::error::STRIPE_SECRET_KEY in the GitHub '$ENV_NAME' environment is not a test key (sk_test_...)"
             ok=false
           fi
           $ok && echo "All required settings are present for '$ENV_NAME'."
@@ -110,6 +116,7 @@ jobs:
             --env="APP_ENV=$APP_ENV" \
             --env="APP_URL=$APP_URL" \
             --env="GOOGLE_CLIENT_ID=$GOOGLE_CLIENT_ID" \
+            --env="STRIPE_PRICE_ID=$STRIPE_PRICE_ID" \
             --secret-env="DATABASE_URL=$DATABASE_URL" \
             --secret-env="SESSION_SECRET=$SESSION_SECRET" \
             --secret-env="TURNSTILE_SECRET_KEY=$TURNSTILE_SECRET_KEY" \

@@ -9,6 +9,7 @@ import LearnPage from './pages/LearnPage.tsx'
 import LoginPage from './pages/LoginPage.tsx'
 import MyReportPage from './pages/MyReportPage.tsx'
 import NotFoundPage from './pages/NotFoundPage.tsx'
+import PremiumPage from './pages/PremiumPage.tsx'
 import RankingsPage from './pages/RankingsPage.tsx'
 
 function App() {
@@ -22,6 +23,7 @@ function App() {
           <Route path="/learn" element={<LearnPage />} />
           <Route path="/about" element={<AboutPage />} />
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/premium" element={<PremiumPage />} />
           <Route
             path="/my-report"
             element={
