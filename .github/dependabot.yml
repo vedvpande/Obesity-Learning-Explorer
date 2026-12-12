@@ -14,6 +14,11 @@ updates:
         patterns:
           - 'tailwindcss'
           - '@tailwindcss/*'
+    ignore:
+      # We run Node 24 (CI and locally), so its type definitions must stay
+      # on 24.x. Change this together with node-version in ci-cd.yml.
+      - dependency-name: '@types/node'
+        versions: ['>=25']
   - package-ecosystem: github-actions
     directory: '/'
     schedule:
