@@ -1,149 +1,196 @@
 import { Link } from 'react-router'
-import { OWID_SOURCE } from '../db/seedData.ts'
-import { buildFactSentence } from '../lib/facts.ts'
+import Icon from '../components/ui/Icon.tsx'
+import PageHeader from '../components/ui/PageHeader.tsx'
+import { pageContainer, textLink } from '../components/ui/styles.ts'
+import {
+  buildFactSentence,
+  EXAMPLE_COUNTRY,
+  EXAMPLE_ROW,
+} from '../lib/facts.ts'
 
-const focusRing =
-  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 dark:focus-visible:outline-teal-300'
-const linkClass = `font-semibold text-teal-700 underline hover:text-teal-800 dark:text-teal-300 dark:hover:text-teal-200 ${focusRing}`
-const textClass = 'mt-2 text-slate-700 dark:text-slate-300'
+const linkClass = textLink
+const textClass = 'mt-4 text-base leading-8 text-ink-2 sm:text-lg'
+const sectionClass =
+  'scroll-mt-24 border-t border-line pt-10 mt-12 first:mt-0 first:border-0 first:pt-0'
+const h2Class = 'font-serif text-section font-semibold text-ink'
+
+const contents = [
+  { id: 'meaning-heading', label: 'What “obesity rate” means' },
+  { id: 'causes-heading', label: 'Common causes' },
+  { id: 'cite-heading', label: 'How to cite this data' },
+  { id: 'support-heading', label: 'Need support?' },
+]
 
 export const SUPPORT_URL = 'https://www.beateatingdisorders.org.uk/'
 
 // Same builder and source as "Copy this fact" on Explore, using the real
 // United Kingdom 2022 value from data/obesity_countries.csv.
 function exampleCitation() {
-  return buildFactSentence(
-    { code: 'GBR', name: 'United Kingdom' },
-    {
-      countryCode: 'GBR',
-      year: 2022,
-      ratePercent: 26.99364,
-      source: OWID_SOURCE,
-    },
-  )
+  return buildFactSentence(EXAMPLE_COUNTRY, EXAMPLE_ROW)
 }
 
 function LearnPage() {
   return (
-    <div className="mx-auto w-full max-w-3xl px-4 py-12 sm:px-6">
-      <h1 className="text-3xl font-bold tracking-tight">Learn</h1>
-      <p className={textClass}>
-        Short, plain-language guides to help you understand and use the numbers
-        on this site.
-      </p>
+    <div className={`${pageContainer} pt-12 pb-8 lg:pt-16`}>
+      <PageHeader
+        eyebrow="Guides"
+        title="Learn"
+        lead="Short, plain-language guides to help you understand and use the numbers on this site."
+      />
 
-      <section aria-labelledby="meaning-heading" className="mt-10">
-        <h2 id="meaning-heading" className="text-xl font-semibold">
-          What does "obesity rate" mean?
-        </h2>
-        <p className={textClass}>
-          The obesity rate is the share of adults (aged 18 and over) in a
-          country who have obesity. For example, a rate of 25% means about 1 in
-          every 4 adults.
-        </p>
-        <p className={textClass}>
-          For adults, obesity is usually defined as a body mass index (BMI) of
-          30 or more. BMI is worked out from height and weight. It is a rough
-          measure that is useful for comparing large groups of people, such as
-          whole countries or the same country over time.
-        </p>
-        <p className={textClass}>
-          The rate describes a whole population. It is not a test for any one
-          person, and it can't tell you anything about an individual's health.
-        </p>
-      </section>
-
-      <section aria-labelledby="causes-heading" className="mt-10">
-        <h2 id="causes-heading" className="text-xl font-semibold">
-          Common causes
-        </h2>
-        <p className={textClass}>
-          Obesity rates change because of many things working together, most of
-          them outside any one person's control. Researchers point to:
-        </p>
-        <ul className="mt-2 list-disc space-y-1 pl-6 text-slate-700 dark:text-slate-300">
-          <li>
-            <strong>Environment:</strong> how towns are built, how easy it is to
-            walk or play safely, and how much food advertising people see.
-          </li>
-          <li>
-            <strong>Income:</strong> fresh food can cost more, and people on
-            lower incomes often have less time and money to choose from.
-          </li>
-          <li>
-            <strong>Food availability:</strong> which foods are cheap, easy to
-            find and heavily processed in a country.
-          </li>
-          <li>
-            <strong>Genetics:</strong> genes affect appetite and how the body
-            stores energy, so some people are more likely to develop obesity.
-          </li>
-          <li>
-            <strong>Health conditions and medicines:</strong> some illnesses and
-            treatments can lead to weight gain.
-          </li>
-          <li>
-            <strong>Sleep and stress:</strong> long working hours, poor sleep
-            and stress can all play a part.
-          </li>
-        </ul>
-        <p className={textClass}>
-          Because of this, it's fairer and more accurate to talk about "people
-          with obesity" rather than blaming individuals.
-        </p>
-      </section>
-
-      <section aria-labelledby="cite-heading" className="mt-10">
-        <h2 id="cite-heading" className="text-xl font-semibold">
-          How to cite this data
-        </h2>
-        <p className={textClass}>
-          A good citation says the country, the year, the rate and the source.
-          The{' '}
-          <Link to="/explore" className={linkClass}>
-            Explore page
-          </Link>{' '}
-          builds this sentence for you with its "Copy this fact" button. For
-          example:
-        </p>
-        <blockquote
-          data-testid="citation-example"
-          className="mt-3 rounded-lg border-l-4 border-teal-700 bg-slate-50 p-4 dark:border-teal-300 dark:bg-slate-800"
+      <div className="mt-12 grid gap-10 lg:grid-cols-[14rem_1fr] lg:gap-16">
+        <nav
+          aria-label="On this page"
+          className="lg:sticky lg:top-24 lg:self-start"
         >
-          {exampleCitation()}
-        </blockquote>
-        <p className={textClass}>
-          Always copy the year with the number, because rates change over time.
-        </p>
-      </section>
+          <p className="text-meta font-semibold tracking-label text-ink-2 uppercase">
+            On this page
+          </p>
+          <ol className="mt-3 border-l border-line">
+            {contents.map((c) => (
+              <li key={c.id}>
+                <a
+                  href={`#${c.id}`}
+                  className="-ml-px block border-l-2 border-transparent py-2 pl-4 text-sm text-ink-2 hover:border-accent hover:text-ink"
+                >
+                  {c.label}
+                </a>
+              </li>
+            ))}
+          </ol>
+        </nav>
 
-      <section
-        aria-labelledby="support-heading"
-        className="mt-10 rounded-xl border border-slate-300 bg-slate-50 p-6 dark:border-slate-600 dark:bg-slate-800"
-      >
-        <h2 id="support-heading" className="text-xl font-semibold">
-          Need support?
-        </h2>
-        <p className="mt-2">
-          If reading about weight or food is hard for you, you're not alone, and
-          help is available.
-        </p>
-        <p className="mt-2">
-          <a
-            href={SUPPORT_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={linkClass}
+        <article className="max-w-prose">
+          <section aria-labelledby="meaning-heading" className={sectionClass}>
+            <h2 id="meaning-heading" className={`${h2Class} scroll-mt-24`}>
+              What does "obesity rate" mean?
+            </h2>
+            <p className={textClass}>
+              The obesity rate is the share of adults (aged 18 and over) in a
+              country who have obesity. For example, a rate of 25% means about 1
+              in every 4 adults.
+            </p>
+            <p className={textClass}>
+              For adults, obesity is usually defined as a body mass index (BMI)
+              of 30 or more. BMI is worked out from height and weight. It is a
+              rough measure that is useful for comparing large groups of people,
+              such as whole countries or the same country over time.
+            </p>
+            <p className={textClass}>
+              The rate describes a whole population. It is not a test for any
+              one person, and it can't tell you anything about an individual's
+              health.
+            </p>
+          </section>
+
+          <section aria-labelledby="causes-heading" className={sectionClass}>
+            <h2 id="causes-heading" className={`${h2Class} scroll-mt-24`}>
+              Common causes
+            </h2>
+            <p className={textClass}>
+              Obesity rates change because of many things working together, most
+              of them outside any one person's control. Researchers point to:
+            </p>
+            <ul className="mt-4 space-y-3 text-base leading-7 text-ink-2 sm:text-lg sm:leading-8">
+              <li>
+                <strong className="font-semibold text-ink">Environment:</strong>{' '}
+                how towns are built, how easy it is to walk or play safely, and
+                how much food advertising people see.
+              </li>
+              <li>
+                <strong className="font-semibold text-ink">Income:</strong>{' '}
+                fresh food can cost more, and people on lower incomes often have
+                less time and money to choose from.
+              </li>
+              <li>
+                <strong className="font-semibold text-ink">
+                  Food availability:
+                </strong>{' '}
+                which foods are cheap, easy to find and heavily processed in a
+                country.
+              </li>
+              <li>
+                <strong className="font-semibold text-ink">Genetics:</strong>{' '}
+                genes affect appetite and how the body stores energy, so some
+                people are more likely to develop obesity.
+              </li>
+              <li>
+                <strong className="font-semibold text-ink">
+                  Health conditions and medicines:
+                </strong>{' '}
+                some illnesses and treatments can lead to weight gain.
+              </li>
+              <li>
+                <strong className="font-semibold text-ink">
+                  Sleep and stress:
+                </strong>{' '}
+                long working hours, poor sleep and stress can all play a part.
+              </li>
+            </ul>
+            <p className={textClass}>
+              Because of this, it's fairer and more accurate to talk about
+              "people with obesity" rather than blaming individuals.
+            </p>
+          </section>
+
+          <section aria-labelledby="cite-heading" className={sectionClass}>
+            <h2 id="cite-heading" className={`${h2Class} scroll-mt-24`}>
+              How to cite this data
+            </h2>
+            <p className={textClass}>
+              A good citation says the country, the year, the rate and the
+              source. The{' '}
+              <Link to="/explore" className={linkClass}>
+                Explore page
+              </Link>{' '}
+              builds this sentence for you with its "Copy this fact" button. For
+              example:
+            </p>
+            <blockquote
+              data-testid="citation-example"
+              className="mt-6 border-l-2 border-gold bg-surface py-4 pr-4 pl-6 font-serif text-lg leading-8 text-ink"
+            >
+              {exampleCitation()}
+            </blockquote>
+            <p className={textClass}>
+              Always copy the year with the number, because rates change over
+              time.
+            </p>
+          </section>
+
+          <section
+            aria-labelledby="support-heading"
+            className="mt-12 rounded-lg border border-line bg-surface p-6 sm:p-8"
           >
-            Get support from Beat, the UK eating disorder charity (opens in a
-            new tab)
-          </a>
-        </p>
-        <p className="mt-2">
-          Outside the UK, talk to a trusted adult, a school counsellor or a
-          doctor.
-        </p>
-      </section>
+            <h2
+              id="support-heading"
+              className="scroll-mt-24 text-xl font-semibold text-ink"
+            >
+              Need support?
+            </h2>
+            <p className="mt-3 leading-7 text-ink-2">
+              If reading about weight or food is hard for you, you're not alone,
+              and help is available.
+            </p>
+            <p className="mt-3">
+              <a
+                href={SUPPORT_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`${linkClass} inline-flex items-center gap-1`}
+              >
+                Get support from Beat, the UK eating disorder charity (opens in
+                a new tab)
+                <Icon name="external" size={16} />
+              </a>
+            </p>
+            <p className="mt-3 leading-7 text-ink-2">
+              Outside the UK, talk to a trusted adult, a school counsellor or a
+              doctor.
+            </p>
+          </section>
+        </article>
+      </div>
     </div>
   )
 }

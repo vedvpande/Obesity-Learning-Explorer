@@ -1,4 +1,5 @@
 import type { Country, RateRow } from '../api/types.ts'
+import { isValidRate, NO_DATA } from './rates.ts'
 
 export const START_YEAR = 1990
 export const END_YEAR = 2022
@@ -19,7 +20,7 @@ function rateFor(rates: RateRow[], code: string, year: number) {
   const value = rates.find(
     (r) => r.countryCode === code && r.year === year,
   )?.ratePercent
-  return value !== undefined && Number.isFinite(value) ? value : undefined
+  return isValidRate(value) ? value : undefined
 }
 
 export function buildRankingRows(
@@ -56,11 +57,11 @@ export function sortRows(
 }
 
 export function formatRate(value: number | undefined) {
-  return value === undefined ? 'No data' : value.toFixed(1)
+  return value === undefined ? NO_DATA : value.toFixed(1)
 }
 
 export function formatChange(value: number | undefined) {
-  if (value === undefined) return 'No data'
+  if (value === undefined) return NO_DATA
   if (value === 0) return '0.0'
   return `${value > 0 ? '+' : '−'}${Math.abs(value).toFixed(1)}`
 }

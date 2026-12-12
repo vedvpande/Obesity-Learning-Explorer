@@ -204,6 +204,28 @@ describe('edge cases', () => {
     ).not.toBeInTheDocument()
   })
 
+  test.each([
+    ['NaN', Number.NaN],
+    ['negative', -2],
+    ['over 100', 120],
+  ])(
+    'a %s rate shows "No data" with nothing to copy or save',
+    async (_label, ratePercent) => {
+      vi.mocked(client.fetchExploreData).mockResolvedValueOnce({
+        countries: [{ code: 'TST', name: 'Testland' }],
+        rates: [{ countryCode: 'TST', year: 2022, ratePercent, source: 'S' }],
+      })
+      renderAt('/explore?country=TST')
+      expect(await screen.findByTestId('fact')).toHaveTextContent(
+        'Testland, 2022: No data.',
+      )
+      expect(
+        screen.queryByRole('button', { name: 'Copy this fact' }),
+      ).not.toBeInTheDocument()
+      expect(screen.queryByText(/save this fact/i)).not.toBeInTheDocument()
+    },
+  )
+
   test('a very long country name and source are shown and copied in full', async () => {
     const name = 'The Very Long Name Republic of '.repeat(20) + 'Longland'
     const source = 'An extremely long citation. '.repeat(100).trim()
