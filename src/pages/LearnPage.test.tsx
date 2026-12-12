@@ -48,7 +48,7 @@ test('lists several causes using person-first language', () => {
 test('the citation example has country, year, rate and source', () => {
   renderPage()
   expect(screen.getByTestId('citation-example')).toHaveTextContent(
-    `In 2022, 26.99364% of adults (18+) in United Kingdom had obesity. Source: ${OWID_SOURCE}.`,
+    `In 2022, 27.0% of adults (18+) in United Kingdom had obesity. Source: ${OWID_SOURCE}.`,
   )
 })
 

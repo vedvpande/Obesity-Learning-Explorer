@@ -9,9 +9,16 @@ export function latestRate(rates: RateRow[], countryCode: string) {
     )
 }
 
+// Citations show one decimal place, e.g. 26.99364 -> "27.0". Rounds the
+// number first (half up), because toFixed alone turns 26.95 into "26.9".
+// Only the text is rounded: saved facts keep the full value.
+export function formatCitationRate(value: number) {
+  return (Math.round(value * 10) / 10).toFixed(1)
+}
+
 // Used for both the on-screen fact and the copied text so they never differ.
 export function buildFactSentence(country: Country, row: RateRow) {
-  return `In ${row.year}, ${row.ratePercent}% of adults (18+) in ${country.name} had obesity. Source: ${row.source}.`
+  return `In ${row.year}, ${formatCitationRate(row.ratePercent)}% of adults (18+) in ${country.name} had obesity. Source: ${row.source}.`
 }
 
 type Citable = {
@@ -23,7 +30,7 @@ type Citable = {
 
 // One line per fact for "Copy all citations": country, year, rate, source.
 export function buildCitation(fact: Citable) {
-  return `${fact.countryName}, ${fact.year}: ${fact.ratePercent}% of adults (18+) had obesity. Source: ${fact.source}.`
+  return `${fact.countryName}, ${fact.year}: ${formatCitationRate(fact.ratePercent)}% of adults (18+) had obesity. Source: ${fact.source}.`
 }
 
 export function buildCitationList(facts: Citable[]) {
