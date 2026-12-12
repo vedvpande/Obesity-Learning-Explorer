@@ -10,6 +10,7 @@ import ThemeToggle from '../components/ThemeToggle.tsx'
 import Icon from '../components/ui/Icon.tsx'
 import { pageContainer } from '../components/ui/styles.ts'
 import { OWID_SOURCE } from '../db/seedData.ts'
+import { paymentsEnabled } from '../lib/premium.ts'
 import { AccountArea, SafetyNote, SkipLink } from './shared.tsx'
 import { useScrollOnNavigate } from './layoutHooks.ts'
 
@@ -155,11 +156,13 @@ function SiteFooter() {
                   My Report
                 </Link>
               </li>
-              <li>
-                <Link to="/premium" className={link}>
-                  Support the project
-                </Link>
-              </li>
+              {paymentsEnabled() && (
+                <li>
+                  <Link to="/premium" className={link}>
+                    Support the project
+                  </Link>
+                </li>
+              )}
               {status === 'signedOut' && (
                 <li>
                   <Link to="/login" className={link}>

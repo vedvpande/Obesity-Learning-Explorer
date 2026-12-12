@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { useAuth } from '../auth/auth.ts'
 import Icon from '../components/ui/Icon.tsx'
 import { buttonClass } from '../components/ui/styles.ts'
+import { paymentsEnabled } from '../lib/premium.ts'
 import { DISCLAIMER, EMERGENCY, useLoginHref } from './layoutHooks.ts'
 
 // First focusable element on every page.
@@ -109,7 +110,7 @@ export function AccountMenu() {
           {user.name && (
             <p className="truncate text-meta text-ink-2">{user.email}</p>
           )}
-          {user.isPremium && (
+          {user.isPremium && paymentsEnabled() && (
             <p className="mt-2 inline-flex items-center gap-1 text-meta font-semibold text-accent">
               <Icon name="check" size={16} />
               <span>Premium</span>
@@ -123,7 +124,7 @@ export function AccountMenu() {
               My Report
             </Link>
           </li>
-          {!user.isPremium && (
+          {!user.isPremium && paymentsEnabled() && (
             <li>
               <Link to="/premium" onClick={close} className={item}>
                 <Icon name="check" className="text-ink-2" />

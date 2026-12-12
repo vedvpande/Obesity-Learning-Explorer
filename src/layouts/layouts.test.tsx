@@ -231,6 +231,27 @@ test('signed in without Premium: no Premium label, offers support instead', asyn
   ).toHaveAttribute('href', '/premium')
 })
 
+test('production build: no Premium label or links anywhere (Stripe is a sandbox)', async () => {
+  vi.stubEnv('VITE_APP_ENV', 'production')
+  vi.mocked(fetchMe).mockResolvedValue({ ...ANN, isPremium: true })
+  renderAt('/')
+  const trigger = await openAccountMenu()
+  const panel = document.getElementById(trigger.getAttribute('aria-controls')!)!
+  expect(within(panel).queryByText('Premium')).toBeNull()
+  expect(screen.queryByRole('link', { name: 'Support the project' })).toBeNull()
+  expect(document.querySelector('a[href="/premium"]')).not.toBeInTheDocument()
+  vi.unstubAllEnvs()
+})
+
+test('production build, not Premium: still no link to pay', async () => {
+  vi.stubEnv('VITE_APP_ENV', 'production')
+  vi.mocked(fetchMe).mockResolvedValue({ ...ANN, isPremium: false })
+  renderAt('/')
+  await openAccountMenu()
+  expect(document.querySelector('a[href="/premium"]')).not.toBeInTheDocument()
+  vi.unstubAllEnvs()
+})
+
 // --- Auth layout -----------------------------------------------------------------
 
 test('/login uses the sign-in layout: no public nav, a way back to the site', async () => {

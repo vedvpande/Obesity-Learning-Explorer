@@ -11,6 +11,7 @@ import {
   ACTIVATION_POLL_MS,
   ACTIVATION_POLL_TRIES,
   goTo,
+  paymentsEnabled,
 } from '../lib/premium.ts'
 
 function PremiumPage() {
@@ -47,6 +48,19 @@ function PremiumPage() {
       setError(err instanceof Error ? err.message : 'Something went wrong.')
       setBusy(false)
     }
+  }
+
+  // Stripe is a sandbox for the development and test sites only.
+  if (!paymentsEnabled()) {
+    return (
+      <div className={`${pageContainer} pt-12 pb-8 lg:pt-16`}>
+        <PageHeader
+          eyebrow="Support the project"
+          title="Premium"
+          lead="Payments are not available on this site. Every feature is free for everyone."
+        />
+      </div>
+    )
   }
 
   return (

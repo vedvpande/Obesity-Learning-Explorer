@@ -3,7 +3,12 @@ import { z } from 'zod'
 import { stripeEvents, users } from '../../src/db/schema.ts'
 import { getDb } from '../lib/db.ts'
 import { error, json, methodNotAllowed, serverError } from '../lib/http.ts'
-import { getStripe, webhookSecret } from '../lib/stripe.ts'
+import {
+  getStripe,
+  paymentsEnabled,
+  paymentsUnavailable,
+  webhookSecret,
+} from '../lib/stripe.ts'
 
 // Stripe events are small; anything bigger is not from Stripe.
 const MAX_BODY_BYTES = 256 * 1024
@@ -21,6 +26,7 @@ const completedSession = z.object({
 // 3. Record the event id once; a repeated delivery          → 200, duplicate
 // 4. Set the user's is_premium = true                       → 200
 export default async function handler(req: Request) {
+  if (!paymentsEnabled()) return paymentsUnavailable()
   if (req.method !== 'POST') return methodNotAllowed(['POST'])
 
   const signature = req.headers.get('stripe-signature')
