@@ -246,3 +246,22 @@ describe('settings', () => {
     expect(res.status).toBe(405)
   })
 })
+
+describe('production has no payments (Stripe is a dev/staging sandbox)', () => {
+  test('APP_ENV=production: 404 even for a correctly signed event, nobody upgraded', async () => {
+    vi.stubEnv('APP_ENV', 'production')
+    const body = eventJson()
+    const res = await post(body, await sign(body))
+    expect(res.status).toBe(404)
+    expect(await premium(ANN)).toBe(false)
+    expect(await db.select().from(stripeEvents)).toEqual([])
+  })
+
+  test('production needs no Stripe settings: 404, nothing logged', async () => {
+    vi.stubEnv('APP_ENV', 'production')
+    vi.stubEnv('STRIPE_SECRET_KEY', '')
+    vi.stubEnv('STRIPE_WEBHOOK_SECRET', '')
+    expect((await post('{}')).status).toBe(404)
+    expect(errorLog).not.toHaveBeenCalled()
+  })
+})
