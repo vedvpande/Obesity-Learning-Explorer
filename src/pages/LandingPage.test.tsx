@@ -55,12 +55,12 @@ test('the chart summary is computed from the loaded data', async () => {
   ).toBeInTheDocument()
 })
 
-test('the chart highlights the United Kingdom first, and can change', async () => {
+test('the chart highlights the United States first, and can change', async () => {
   renderPage()
   const select = await screen.findByLabelText('Highlight a country')
-  expect(select).toHaveValue('GBR')
+  expect(select).toHaveValue('USA')
   expect(
-    screen.getByRole('img', { name: /United Kingdom is highlighted/ }),
+    screen.getByRole('img', { name: /United States is highlighted/ }),
   ).toBeInTheDocument()
   fireEvent.change(select, { target: { value: 'JPN' } })
   expect(screen.getByText(/2\.1% in 1990 → 4\.9% in 2022/)).toBeInTheDocument()
