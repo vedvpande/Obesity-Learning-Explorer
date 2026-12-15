@@ -46,12 +46,13 @@ export function buildCitationList(facts: Citable[]) {
   return facts.map(buildCitation).join('\n')
 }
 
-// A real example (United Kingdom, 2022, from data/obesity_countries.csv),
-// used on Learn and the sign-in page to show what a citation looks like.
-export const EXAMPLE_COUNTRY: Country = { code: 'GBR', name: 'United Kingdom' }
+// A real example (United States, 2022, from data/obesity_countries.csv),
+// used on the home page, Learn and the sign-in page to show what a citation
+// looks like. It is also the country the home page chart highlights first.
+export const EXAMPLE_COUNTRY: Country = { code: 'USA', name: 'United States' }
 export const EXAMPLE_ROW: RateRow = {
-  countryCode: 'GBR',
+  countryCode: 'USA',
   year: 2022,
-  ratePercent: 26.99364,
+  ratePercent: 40.434776,
   source: OWID_SOURCE,
 }
