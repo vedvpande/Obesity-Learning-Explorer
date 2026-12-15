@@ -24,7 +24,7 @@ const contents = [
 export const SUPPORT_URL = 'https://www.beateatingdisorders.org.uk/'
 
 // Same builder and source as "Copy this fact" on Explore, using the real
-// United Kingdom 2022 value from data/obesity_countries.csv.
+// United States 2022 value from data/obesity_countries.csv.
 function exampleCitation() {
   return buildFactSentence(EXAMPLE_COUNTRY, EXAMPLE_ROW)
 }
