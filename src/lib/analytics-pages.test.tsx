@@ -23,7 +23,11 @@ vi.mock('posthog-js', () => ({
 vi.mock('../api/client.ts', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../api/client.ts')>()
   const testData = await import('../mocks/countries.ts')
-  return { ...actual, fetchExploreData: vi.fn(testData.fetchExploreData) }
+  return {
+    ...actual,
+    fetchExploreData: vi.fn(testData.fetchExploreData),
+    fetchRates: vi.fn(testData.fetchRates),
+  }
 })
 
 function renderAt(url: string, auth = authValue('signedOut')) {

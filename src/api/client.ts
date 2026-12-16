@@ -1,4 +1,10 @@
-import type { ExploreData, NewSavedFact, RateRow, SavedFact } from './types.ts'
+import type {
+  CountrySeries,
+  ExploreData,
+  NewSavedFact,
+  RateRow,
+  SavedFact,
+} from './types.ts'
 
 // Every call to our own API goes through here, so errors look the same
 // everywhere: an ApiError with the HTTP status and the server's message.
@@ -56,6 +62,13 @@ export async function fetchExploreData(): Promise<ExploreData> {
     countries: countries.map(({ code, name }) => ({ code, name })),
     rates,
   }
+}
+
+// One country's rate for every year 1990-2022, for the trend chart.
+export function fetchRates(countryCode: string) {
+  return request<CountrySeries>(
+    `/api/rates?country=${encodeURIComponent(countryCode)}`,
+  )
 }
 
 // --- Sign-in -------------------------------------------------------------

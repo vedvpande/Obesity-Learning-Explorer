@@ -108,3 +108,36 @@ test("shows the server's message when saving fails", async () => {
     ),
   ).toBeInTheDocument()
 })
+
+test('two forms on one page (fact and comparison) have their own labelled notes', () => {
+  vi.mocked(createSavedFact).mockClear()
+  render(
+    <MemoryRouter initialEntries={['/explore?country=GBR&compare=FRA']}>
+      <WithAuth value={authValue('signedIn')}>
+        <SaveFactForm country={country} row={row} />
+        <SaveFactForm
+          country={{ code: 'FRA', name: 'France' }}
+          row={{ ...row, countryCode: 'FRA', ratePercent: 17.2 }}
+        />
+      </WithAuth>
+    </MemoryRouter>,
+  )
+  const notes = screen.getAllByLabelText('Note (optional)')
+  expect(notes).toHaveLength(2)
+  expect(notes[0]!.id).not.toBe(notes[1]!.id)
+  for (const note of notes) {
+    expect(note).toHaveAccessibleDescription(
+      expect.stringContaining("Don't include personal health information."),
+    )
+  }
+
+  fireEvent.change(notes[1]!, { target: { value: 'For my comparison' } })
+  fireEvent.click(
+    screen.getAllByRole('button', { name: 'Save to My Report' })[1]!,
+  )
+  expect(createSavedFact).toHaveBeenCalledWith({
+    countryCode: 'FRA',
+    year: 2022,
+    note: 'For my comparison',
+  })
+})

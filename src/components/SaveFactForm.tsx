@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useId, useState, type FormEvent } from 'react'
 import { Link, useLocation } from 'react-router'
 import { useAuth } from '../auth/auth.ts'
 import { NOTE_MAX_LENGTH } from '../lib/savedFactInput.ts'
@@ -16,6 +16,8 @@ import {
 type Props = { country: Country; row: RateRow }
 
 function SaveFactForm({ country, row }: Props) {
+  // Unique ids, so two forms on one page (fact and comparison) never clash.
+  const noteId = useId()
   const { user } = useAuth()
   const location = useLocation()
   const [note, setNote] = useState('')
@@ -56,15 +58,15 @@ function SaveFactForm({ country, row }: Props) {
 
   return (
     <form onSubmit={handleSubmit} className="mt-8 border-t border-line pt-6">
-      <label htmlFor="fact-note" className={labelClass}>
+      <label htmlFor={noteId} className={labelClass}>
         Note (optional)
       </label>
       <textarea
-        id="fact-note"
+        id={noteId}
         value={note}
         maxLength={NOTE_MAX_LENGTH}
         rows={2}
-        aria-describedby="fact-note-hint fact-note-count"
+        aria-describedby={`${noteId}-hint ${noteId}-count`}
         onChange={(e) => {
           setNote(e.target.value)
           if (status !== 'saving') setStatus('idle')
@@ -72,8 +74,8 @@ function SaveFactForm({ country, row }: Props) {
         className={`${inputClass} mt-2`}
       />
       <div className={`${hintClass} mt-2 flex justify-between gap-4`}>
-        <p id="fact-note-hint">Don't include personal health information.</p>
-        <p id="fact-note-count" className="tabular-nums">
+        <p id={`${noteId}-hint`}>Don't include personal health information.</p>
+        <p id={`${noteId}-count`} className="tabular-nums">
           {note.length}/{NOTE_MAX_LENGTH}
         </p>
       </div>
