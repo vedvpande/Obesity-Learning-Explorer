@@ -4,6 +4,7 @@ import {
   deleteSavedFact,
   fetchExploreData,
   fetchMe,
+  fetchRates,
   listSavedFacts,
   signInWithGoogle,
   signOut,
@@ -128,5 +129,34 @@ test('signInWithGoogle posts both tokens; signOut posts to logout', async () => 
   expect(logoutMock).toHaveBeenCalledWith(
     '/api/auth/logout',
     expect.objectContaining({ method: 'POST' }),
+  )
+})
+
+test('fetchRates asks /api/rates for one country and returns its series', async () => {
+  const series = {
+    country: { code: 'GBR', name: 'United Kingdom' },
+    rates: [{ year: 1990, ratePercent: 12, source: 'OWID' }],
+  }
+  const fetchMock = respond(200, series)
+  expect(await fetchRates('GBR')).toEqual(series)
+  expect(fetchMock).toHaveBeenCalledWith(
+    '/api/rates?country=GBR',
+    expect.anything(),
+  )
+})
+
+test('fetchRates encodes the code, so it cannot add other parameters', async () => {
+  const fetchMock = respond(200, { country: {}, rates: [] })
+  await fetchRates('GB&x=1')
+  expect(fetchMock).toHaveBeenCalledWith(
+    '/api/rates?country=GB%26x%3D1',
+    expect.anything(),
+  )
+})
+
+test('fetchRates throws an ApiError for an unknown country (404)', async () => {
+  respond(404, { error: 'No data for that country' })
+  await expect(fetchRates('ZZZ')).rejects.toEqual(
+    new ApiError(404, 'No data for that country'),
   )
 })
