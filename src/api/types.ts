@@ -12,6 +12,12 @@ export type RateRow = {
   source: string
 }
 
+// GET /api/rates?country=GBR: one country's rate for every year, oldest first.
+export type CountrySeries = {
+  country: Country
+  rates: { year: number; ratePercent: number; source: string }[]
+}
+
 export type ExploreData = {
   countries: Country[]
   rates: RateRow[]
