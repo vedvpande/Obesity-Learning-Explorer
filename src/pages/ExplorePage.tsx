@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import SaveFactForm from '../components/SaveFactForm.tsx'
+import TrendChart from '../components/TrendChart.tsx'
+import { useCountrySeries } from '../hooks/useCountrySeries.ts'
 import { useExploreData } from '../hooks/useExploreData.ts'
 import { track } from '../lib/analytics.ts'
 import { buildFactSentence, latestRate } from '../lib/facts.ts'
@@ -17,6 +19,7 @@ import {
   textLink,
 } from '../components/ui/styles.ts'
 import { isValidRate } from '../lib/rates.ts'
+import { toTrendSeries } from '../lib/trend.ts'
 
 function ExplorePage() {
   const explore = useExploreData()
@@ -37,10 +40,31 @@ function ExplorePage() {
   // An impossible rate shows "No data": nothing to copy or save.
   const citable = row !== undefined && isValidRate(row.ratePercent)
 
+  // ?compare=FRA: a second country for the trend chart. Only valid next to
+  // a first country, and never the same one.
+  const compareCode = searchParams.get('compare') ?? ''
+  const compare = country
+    ? countries.find((c) => c.code === compareCode && c.code !== country.code)
+    : undefined
+
+  const firstSeries = useCountrySeries(country?.code ?? '')
+  const secondSeries = useCountrySeries(compare?.code ?? '')
+
+  function setCountries(first: string, second: string) {
+    const params: Record<string, string> = {}
+    if (first) params.country = first
+    if (first && second && second !== first) params.compare = second
+    setSearchParams(params)
+  }
+
   function handleChange(value: string) {
     setCopyStatus('')
-    setSearchParams(value ? { country: value } : {})
+    setCountries(value, compare?.code ?? '')
     if (value) track('country_looked_up', { country: value })
+  }
+
+  function handleCompare(value: string) {
+    setCountries(country?.code ?? '', value)
   }
 
   async function handleCopy() {
@@ -65,7 +89,7 @@ function ExplorePage() {
       <PageHeader
         eyebrow="Explore the data"
         title="Look up a country"
-        lead="Choose a country to see the share of adults (18+) with obesity, then copy it as a sentence with its year and source."
+        lead="Choose a country to see the share of adults (18+) with obesity, then copy it as a sentence with its year and source. See how it changed since 1990, and compare it with another country."
       />
 
       <div className="mt-12">
@@ -105,6 +129,38 @@ function ExplorePage() {
                 </Link>
                 .
               </p>
+
+              {country && (
+                <div className="mt-8">
+                  <label htmlFor="compare" className={labelClass}>
+                    Compare with (optional)
+                  </label>
+                  <select
+                    id="compare"
+                    value={compare ? compare.code : ''}
+                    onChange={(e) => handleCompare(e.target.value)}
+                    className={`${inputClass} mt-2`}
+                  >
+                    <option value="">No comparison</option>
+                    {countries
+                      .filter((c) => c.code !== country.code)
+                      .map((c) => (
+                        <option key={c.code} value={c.code}>
+                          {c.name}
+                        </option>
+                      ))}
+                  </select>
+                  {compare && (
+                    <button
+                      type="button"
+                      onClick={() => handleCompare('')}
+                      className={`${buttonClass('quiet', 'sm')} mt-3`}
+                    >
+                      Clear comparison
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
 
             <div className="min-w-0">
@@ -187,6 +243,33 @@ function ExplorePage() {
                 </div>
               )}
             </div>
+
+            {country && (
+              <div className="min-w-0 lg:col-span-2">
+                {firstSeries.status === 'error' ||
+                secondSeries.status === 'error' ? (
+                  <LoadError
+                    message="Couldn't load the trend. Try again."
+                    onRetry={() => {
+                      if (firstSeries.status === 'error') firstSeries.retry()
+                      if (secondSeries.status === 'error') secondSeries.retry()
+                    }}
+                  />
+                ) : firstSeries.status === 'ready' &&
+                  (!compare || secondSeries.status === 'ready') ? (
+                  <TrendChart
+                    series={[
+                      toTrendSeries(firstSeries.data),
+                      ...(secondSeries.status === 'ready' && compare
+                        ? [toTrendSeries(secondSeries.data)]
+                        : []),
+                    ]}
+                  />
+                ) : (
+                  <Loading label="Loading trend…" />
+                )}
+              </div>
+            )}
           </div>
         )}
       </div>

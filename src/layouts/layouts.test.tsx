@@ -10,6 +10,7 @@ vi.mock('../api/client.ts', async (importOriginal) => {
   return {
     ...actual,
     fetchExploreData: vi.fn(testData.fetchExploreData),
+    fetchRates: vi.fn(testData.fetchRates),
     fetchMe: vi.fn(),
     signOut: vi.fn(),
     listSavedFacts: vi.fn(() => Promise.resolve([])),
