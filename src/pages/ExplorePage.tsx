@@ -1,12 +1,11 @@
-import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import SaveFactForm from '../components/SaveFactForm.tsx'
+import FactCard from '../components/FactCard.tsx'
 import TrendChart from '../components/TrendChart.tsx'
 import { useCountrySeries } from '../hooks/useCountrySeries.ts'
 import { useExploreData } from '../hooks/useExploreData.ts'
 import { track } from '../lib/analytics.ts'
-import { buildFactSentence, latestRate } from '../lib/facts.ts'
-import { formatRate, START_YEAR } from '../lib/rankings.ts'
+import { latestRate } from '../lib/facts.ts'
+import { START_YEAR } from '../lib/rankings.ts'
 import { Loading, LoadError } from '../components/ui/DataState.tsx'
 import Icon from '../components/ui/Icon.tsx'
 import PageHeader from '../components/ui/PageHeader.tsx'
@@ -18,13 +17,11 @@ import {
   pageContainer,
   textLink,
 } from '../components/ui/styles.ts'
-import { isValidRate } from '../lib/rates.ts'
 import { toTrendSeries } from '../lib/trend.ts'
 
 function ExplorePage() {
   const explore = useExploreData()
   const [searchParams, setSearchParams] = useSearchParams()
-  const [copyStatus, setCopyStatus] = useState('')
 
   const countries =
     explore.status === 'ready'
@@ -36,16 +33,17 @@ function ExplorePage() {
     country && explore.status === 'ready'
       ? latestRate(explore.data.rates, country.code)
       : undefined
-  const sentence = country && row ? buildFactSentence(country, row) : ''
-  // An impossible rate shows "No data": nothing to copy or save.
-  const citable = row !== undefined && isValidRate(row.ratePercent)
 
-  // ?compare=FRA: a second country for the trend chart. Only valid next to
-  // a first country, and never the same one.
+  // ?compare=FRA: a second country for the trend chart and a second fact
+  // card. Only valid next to a first country, and never the same one.
   const compareCode = searchParams.get('compare') ?? ''
   const compare = country
     ? countries.find((c) => c.code === compareCode && c.code !== country.code)
     : undefined
+  const compareRow =
+    compare && explore.status === 'ready'
+      ? latestRate(explore.data.rates, compare.code)
+      : undefined
 
   const firstSeries = useCountrySeries(country?.code ?? '')
   const secondSeries = useCountrySeries(compare?.code ?? '')
@@ -58,7 +56,6 @@ function ExplorePage() {
   }
 
   function handleChange(value: string) {
-    setCopyStatus('')
     setCountries(value, compare?.code ?? '')
     if (value) track('country_looked_up', { country: value })
   }
@@ -67,22 +64,14 @@ function ExplorePage() {
     setCountries(country?.code ?? '', value)
   }
 
-  async function handleCopy() {
-    try {
-      await navigator.clipboard.writeText(sentence)
-      setCopyStatus('Copied')
-      track('fact_copied', { source: 'explore', fact_count: 1 })
-    } catch {
-      setCopyStatus("Couldn't copy. Select the sentence and copy it yourself.")
-    }
-  }
-
-  const start =
-    country && explore.status === 'ready'
+  // The 1990 value, shown under the latest rate on each fact card.
+  function startRate(countryCode: string) {
+    return explore.status === 'ready'
       ? explore.data.rates.find(
-          (r) => r.countryCode === country.code && r.year === START_YEAR,
+          (r) => r.countryCode === countryCode && r.year === START_YEAR,
         )
       : undefined
+  }
 
   return (
     <div className={`${pageContainer} pt-12 pb-8 lg:pt-16`}>
@@ -164,68 +153,27 @@ function ExplorePage() {
             </div>
 
             <div className="min-w-0">
-              {sentence && country && row ? (
-                <section
-                  aria-labelledby="fact-heading"
-                  className="rounded-lg border border-line bg-surface shadow-sm"
-                >
-                  <div className="border-b border-line px-6 py-6 sm:px-8">
-                    <h2
-                      id="fact-heading"
-                      className="text-meta font-semibold tracking-label text-ink-2 uppercase"
-                    >
-                      Fact
-                    </h2>
-                    <p className="mt-3 flex flex-wrap items-baseline gap-x-4 gap-y-1">
-                      <span className="font-serif text-title font-semibold text-ink tabular-nums">
-                        {citable
-                          ? `${formatRate(row.ratePercent)}%`
-                          : 'No data'}
-                      </span>
-                      <span className="text-ink-2">
-                        of adults in {country.name}, {row.year}
-                      </span>
-                    </p>
-                    {start &&
-                      start.year !== row.year &&
-                      isValidRate(start.ratePercent) && (
-                        <p className="mt-2 text-sm text-ink-2 tabular-nums">
-                          In {start.year}: {formatRate(start.ratePercent)}%
-                        </p>
-                      )}
-                  </div>
-
-                  <div className="px-6 py-6 sm:px-8">
-                    <p className="text-meta font-semibold tracking-label text-ink-2 uppercase">
-                      Citation
-                    </p>
-                    <p
-                      data-testid="fact"
-                      className="mt-3 border-l-2 border-gold pl-4 font-serif text-lg leading-8 text-ink"
-                    >
-                      {sentence}
-                    </p>
-                    {citable && (
-                      <div className="mt-6 flex flex-wrap items-center gap-4">
-                        <button
-                          type="button"
-                          onClick={handleCopy}
-                          className={buttonClass('primary')}
-                        >
-                          <Icon name="copy" size={16} />
-                          Copy this fact
-                        </button>
-                        <p
-                          aria-live="polite"
-                          className="min-h-6 text-sm text-ink-2"
-                        >
-                          {copyStatus}
-                        </p>
-                      </div>
-                    )}
-                    {citable && <SaveFactForm country={country} row={row} />}
-                  </div>
-                </section>
+              {country && row ? (
+                <div className="space-y-6">
+                  <FactCard
+                    key={country.code}
+                    heading="Fact"
+                    country={country}
+                    row={row}
+                    start={startRate(country.code)}
+                    testId="fact"
+                  />
+                  {compare && compareRow && (
+                    <FactCard
+                      key={compare.code}
+                      heading="Comparison"
+                      country={compare}
+                      row={compareRow}
+                      start={startRate(compare.code)}
+                      testId="compare-fact"
+                    />
+                  )}
+                </div>
               ) : (
                 <div className="rounded-lg border border-dashed border-line-strong px-6 py-12 text-center sm:px-8">
                   <Icon

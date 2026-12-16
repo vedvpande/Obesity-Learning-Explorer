@@ -107,7 +107,9 @@ test('an unknown country code selects nothing', async () => {
 test('Copy this fact copies the sentence and announces "Copied"', async () => {
   const writeText = mockClipboard(() => Promise.resolve())
   renderAt('/explore?country=GBR')
-  fireEvent.click(await screen.findByRole('button', { name: 'Copy this fact' }))
+  fireEvent.click(
+    await screen.findByRole('button', { name: /^Copy this fact/ }),
+  )
 
   expect(await screen.findByText('Copied')).toHaveAttribute(
     'aria-live',
@@ -122,7 +124,9 @@ test('Copy this fact copies the sentence and announces "Copied"', async () => {
 test('shows a clear message when copying fails', async () => {
   mockClipboard(() => Promise.reject(new Error('denied')))
   renderAt('/explore?country=GBR')
-  fireEvent.click(await screen.findByRole('button', { name: 'Copy this fact' }))
+  fireEvent.click(
+    await screen.findByRole('button', { name: /^Copy this fact/ }),
+  )
   expect(
     await screen.findByText(
       "Couldn't copy. Select the sentence and copy it yourself.",
@@ -151,7 +155,7 @@ describe('edge cases', () => {
     expect(select).toHaveValue('')
     expect(screen.queryByTestId('fact')).not.toBeInTheDocument()
     expect(
-      screen.queryByRole('button', { name: 'Copy this fact' }),
+      screen.queryByRole('button', { name: /^Copy this fact/ }),
     ).not.toBeInTheDocument()
     expect(screen.getByTestId('location')).toHaveTextContent(/^\/explore$/)
   })
@@ -160,7 +164,7 @@ describe('edge cases', () => {
     mockClipboard(() => Promise.resolve())
     renderAt('/explore?country=GBR')
     fireEvent.click(
-      await screen.findByRole('button', { name: 'Copy this fact' }),
+      await screen.findByRole('button', { name: /^Copy this fact/ }),
     )
     expect(await screen.findByText('Copied')).toBeInTheDocument()
 
@@ -205,7 +209,7 @@ describe('edge cases', () => {
     expect(await screen.findByLabelText('Country')).toHaveValue('ZZZ')
     expect(screen.queryByTestId('fact')).not.toBeInTheDocument()
     expect(
-      screen.queryByRole('button', { name: 'Copy this fact' }),
+      screen.queryByRole('button', { name: /^Copy this fact/ }),
     ).not.toBeInTheDocument()
   })
 
@@ -225,7 +229,7 @@ describe('edge cases', () => {
         'Testland, 2022: No data.',
       )
       expect(
-        screen.queryByRole('button', { name: 'Copy this fact' }),
+        screen.queryByRole('button', { name: /^Copy this fact/ }),
       ).not.toBeInTheDocument()
       expect(screen.queryByText(/save this fact/i)).not.toBeInTheDocument()
     },
@@ -245,7 +249,7 @@ describe('edge cases', () => {
     expect(await screen.findByTestId('fact')).toHaveTextContent(expected, {
       normalizeWhitespace: false,
     })
-    fireEvent.click(screen.getByRole('button', { name: 'Copy this fact' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Copy this fact/ }))
     expect(await screen.findByText('Copied')).toBeInTheDocument()
     expect(writeText).toHaveBeenCalledWith(expected)
   })
@@ -257,7 +261,7 @@ describe('edge cases', () => {
     })
     renderAt('/explore?country=GBR')
     fireEvent.click(
-      await screen.findByRole('button', { name: 'Copy this fact' }),
+      await screen.findByRole('button', { name: /^Copy this fact/ }),
     )
     expect(
       await screen.findByText(
@@ -485,5 +489,90 @@ describe('compare two countries', () => {
     })
     expect(clear.tagName).toBe('BUTTON')
     expect(clear).toHaveAttribute('type', 'button')
+  })
+})
+
+describe('comparison fact', () => {
+  test('choosing a second country shows its fact card too', async () => {
+    renderAt('/explore?country=GBR')
+    expect(screen.queryByTestId('compare-fact')).not.toBeInTheDocument()
+    fireEvent.change(await screen.findByLabelText('Compare with (optional)'), {
+      target: { value: 'FRA' },
+    })
+    expect(screen.getByTestId('fact')).toHaveTextContent(
+      `In 2022, 26.9% of adults (18+) in United Kingdom had obesity. Source: ${SOURCE}.`,
+    )
+    expect(screen.getByTestId('compare-fact')).toHaveTextContent(
+      `In 2022, 17.2% of adults (18+) in France had obesity. Source: ${SOURCE}.`,
+    )
+    const card = screen.getByRole('region', { name: 'Comparison' })
+    expect(card).toHaveTextContent('of adults in France, 2022')
+    expect(card).toHaveTextContent('In 1990: 8.9%')
+  })
+
+  test('each card has its own labelled copy button that copies its own sentence', async () => {
+    const writeText = mockClipboard(() => Promise.resolve())
+    renderAt('/explore?country=GBR&compare=FRA')
+    fireEvent.click(
+      await screen.findByRole('button', {
+        name: 'Copy this fact about France',
+      }),
+    )
+    const card = screen.getByRole('region', { name: 'Comparison' })
+    expect(await within(card).findByText('Copied')).toBeInTheDocument()
+    expect(writeText).toHaveBeenCalledWith(
+      `In 2022, 17.2% of adults (18+) in France had obesity. Source: ${SOURCE}.`,
+    )
+    // Only the comparison card says "Copied".
+    expect(
+      within(screen.getByRole('region', { name: 'Fact' })).queryByText(
+        'Copied',
+      ),
+    ).not.toBeInTheDocument()
+    expect(
+      screen.getByRole('button', {
+        name: 'Copy this fact about United Kingdom',
+      }),
+    ).toBeInTheDocument()
+  })
+
+  test('both cards offer to save (sign in when signed out)', async () => {
+    renderAt('/explore?country=GBR&compare=FRA')
+    await screen.findByTestId('compare-fact')
+    expect(
+      screen.getAllByRole('link', { name: 'Sign in to save' }),
+    ).toHaveLength(2)
+  })
+
+  test('Clear comparison removes the comparison card', async () => {
+    renderAt('/explore?country=GBR&compare=FRA')
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Clear comparison' }),
+    )
+    expect(screen.queryByTestId('compare-fact')).not.toBeInTheDocument()
+    expect(screen.getByTestId('fact')).toHaveTextContent('United Kingdom')
+  })
+
+  test('a comparison country with an impossible rate shows "No data" with nothing to copy', async () => {
+    vi.mocked(client.fetchExploreData).mockResolvedValueOnce({
+      countries: mocks.countries,
+      rates: mocks.rates.map((r) =>
+        r.countryCode === 'FRA' && r.year === 2022
+          ? { ...r, ratePercent: Number.NaN }
+          : r,
+      ),
+    })
+    renderAt('/explore?country=GBR&compare=FRA')
+    expect(await screen.findByTestId('compare-fact')).toHaveTextContent(
+      'France, 2022: No data.',
+    )
+    expect(
+      screen.queryByRole('button', { name: 'Copy this fact about France' }),
+    ).not.toBeInTheDocument()
+    expect(
+      screen.getByRole('button', {
+        name: 'Copy this fact about United Kingdom',
+      }),
+    ).toBeInTheDocument()
   })
 })
