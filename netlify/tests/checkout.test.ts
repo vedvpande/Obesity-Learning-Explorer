@@ -99,6 +99,7 @@ describe('1. success', () => {
       mode: 'payment',
       line_items: [{ price: PRICE, quantity: 1 }],
       client_reference_id: ANN,
+      metadata: { purpose: 'premium' },
       success_url: `${SITE}/premium?checkout=success`,
       cancel_url: `${SITE}/premium?checkout=cancelled`,
     })

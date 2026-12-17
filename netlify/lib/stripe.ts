@@ -28,6 +28,11 @@ export function getStripe(): Stripe {
   return new Stripe(key)
 }
 
+// Set on every Premium Checkout Session (metadata.purpose) and required by
+// the webhook, so another payment in the same Stripe account never grants
+// Premium.
+export const PREMIUM_PURPOSE = 'premium'
+
 // The price is server configuration: the browser never chooses it.
 export function premiumPriceId(): string {
   const id = process.env.STRIPE_PRICE_ID?.trim()
