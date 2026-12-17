@@ -16,6 +16,8 @@ test.each([
   ['X-Frame-Options', 'DENY'],
   ['X-Content-Type-Options', 'nosniff'],
   ['Referrer-Policy', 'strict-origin-when-cross-origin'],
+  // allow-popups: the Google sign-in popup must still be able to report back.
+  ['Cross-Origin-Opener-Policy', 'same-origin-allow-popups'],
 ])('%s is %s', (name, value) => {
   expect(header(name)).toBe(value)
 })
