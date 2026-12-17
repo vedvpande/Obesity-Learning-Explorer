@@ -7,6 +7,7 @@ import {
   getStripe,
   paymentsEnabled,
   paymentsUnavailable,
+  PREMIUM_PURPOSE,
   webhookSecret,
 } from '../lib/stripe.ts'
 
@@ -18,6 +19,8 @@ const completedSession = z.object({
   client_reference_id: z.uuid(),
   mode: z.literal('payment'),
   payment_status: z.string(),
+  // Only sessions created by /api/checkout carry this.
+  metadata: z.object({ purpose: z.literal(PREMIUM_PURPOSE) }),
 })
 
 // POST /api/stripe-webhook  (called by Stripe, not by the browser)

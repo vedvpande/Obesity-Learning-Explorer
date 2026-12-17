@@ -9,6 +9,7 @@ import {
   getStripe,
   paymentsEnabled,
   paymentsUnavailable,
+  PREMIUM_PURPOSE,
   premiumPriceId,
   siteOrigin,
 } from '../lib/stripe.ts'
@@ -50,6 +51,9 @@ export default async function handler(req: Request) {
       line_items: [{ price, quantity: 1 }],
       // How the webhook knows whom to upgrade. Our id only, no email/name.
       client_reference_id: auth.userId,
+      // Marks this as OUR Premium checkout. The webhook only upgrades a user
+      // for sessions carrying it, not for any other payment in the account.
+      metadata: { purpose: PREMIUM_PURPOSE },
       success_url: `${origin}/premium?checkout=success`,
       cancel_url: `${origin}/premium?checkout=cancelled`,
     })
