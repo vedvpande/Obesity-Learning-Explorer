@@ -19,12 +19,13 @@
     Referrer-Policy = "strict-origin-when-cross-origin"
     Permissions-Policy = "camera=(), microphone=(), geolocation=()"
     Strict-Transport-Security = "max-age=31536000; includeSubDomains"
-    # Content-Security-Policy, in REPORT-ONLY mode for now: browsers log
-    # anything it would block in the console, but block nothing. Once sign-in
-    # (Google), Turnstile and analytics are checked with no reports, rename
-    # it to Content-Security-Policy to enforce it. See docs/security.md.
+    # Content-Security-Policy (enforced): only our own files, Google sign-in,
+    # Cloudflare Turnstile and PostHog may load or be contacted. Checked with
+    # no violations on every public page, Turnstile, the Google button and
+    # analytics after consent (see docs/security.md). If a new third-party
+    # service is added, add its address here or the browser will block it.
     # The sha256 is the theme script in index.html (a test checks it).
-    Content-Security-Policy-Report-Only = "default-src 'self'; script-src 'self' 'sha256-UDwEPePXuvavyfP8Nz+DZWxqdYAkw+LPC1AwcRCcIOE=' https://accounts.google.com/gsi/client https://challenges.cloudflare.com; frame-src https://accounts.google.com https://challenges.cloudflare.com; connect-src 'self' https://accounts.google.com/gsi/ https://us.i.posthog.com https://us-assets.i.posthog.com; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; img-src 'self' data: https:; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+    Content-Security-Policy = "default-src 'self'; script-src 'self' 'sha256-UDwEPePXuvavyfP8Nz+DZWxqdYAkw+LPC1AwcRCcIOE=' https://accounts.google.com/gsi/client https://challenges.cloudflare.com; frame-src https://accounts.google.com https://challenges.cloudflare.com; connect-src 'self' https://accounts.google.com/gsi/ https://us.i.posthog.com https://us-assets.i.posthog.com; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; img-src 'self' data: https:; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
 
 # Local development: `npm run dev` runs `netlify dev`, which starts Vite
 # (npm run dev:vite) plus the /api functions on http://localhost:8888.
