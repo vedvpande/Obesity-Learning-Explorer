@@ -75,6 +75,7 @@ function eventJson({
           mode: 'payment',
           payment_status: 'paid',
           client_reference_id: ANN,
+          metadata: { purpose: 'premium' },
           ...session,
         },
       },
@@ -200,6 +201,14 @@ describe('signed events we do not act on', () => {
     [
       'a session whose user is not a uuid',
       { session: { client_reference_id: "x' OR 1=1 --" } },
+    ],
+    [
+      'another paid checkout in the account (no Premium metadata)',
+      { session: { metadata: {} } },
+    ],
+    [
+      'a checkout with a different purpose',
+      { session: { metadata: { purpose: 'donation' } } },
     ],
     [
       'a subscription instead of a payment',

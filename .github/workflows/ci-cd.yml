@@ -21,8 +21,8 @@ jobs:
     name: quality
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 24
           cache: npm
@@ -43,23 +43,16 @@ jobs:
     runs-on: ubuntu-latest
     # main -> production, test -> staging, dev -> development
     environment: ${{ github.ref_name == 'main' && 'production' || (github.ref_name == 'test' && 'staging' || 'development') }}
+    # Only public settings here. Each secret is given to the steps that need
+    # it, so `npm ci` and package install scripts never see any secret.
     env:
-      NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
-      NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
-      DATABASE_URL: ${{ secrets.DATABASE_URL }}
-      SESSION_SECRET: ${{ secrets.SESSION_SECRET }}
-      TURNSTILE_SECRET_KEY: ${{ secrets.TURNSTILE_SECRET_KEY }}
-      # Stripe is a sandbox for development and staging only: the production
-      # job never receives any Stripe setting.
-      STRIPE_SECRET_KEY: ${{ github.ref_name != 'main' && secrets.STRIPE_SECRET_KEY || '' }}
-      STRIPE_WEBHOOK_SECRET: ${{ github.ref_name != 'main' && secrets.STRIPE_WEBHOOK_SECRET || '' }}
       APP_ENV: ${{ vars.APP_ENV }}
       APP_URL: ${{ vars.APP_URL }}
       GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
       STRIPE_PRICE_ID: ${{ github.ref_name != 'main' && vars.STRIPE_PRICE_ID || '' }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 24
           cache: npm
@@ -68,6 +61,13 @@ jobs:
       # broken sign-in never goes live. Prints only NAMES, never values.
       - name: Check required settings
         env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          SESSION_SECRET: ${{ secrets.SESSION_SECRET }}
+          TURNSTILE_SECRET_KEY: ${{ secrets.TURNSTILE_SECRET_KEY }}
+          # Stripe is a sandbox for development and staging only: production
+          # never receives any Stripe secret.
+          STRIPE_SECRET_KEY: ${{ github.ref_name != 'main' && secrets.STRIPE_SECRET_KEY || '' }}
+          STRIPE_WEBHOOK_SECRET: ${{ github.ref_name != 'main' && secrets.STRIPE_WEBHOOK_SECRET || '' }}
           TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY }}
           ENV_NAME: ${{ github.ref_name == 'main' && 'production' || (github.ref_name == 'test' && 'staging' || 'development') }}
         run: |
@@ -96,6 +96,8 @@ jobs:
           $ok
       - name: Run database migrations
         run: npm run db:migrate
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
       - name: Build frontend
         run: npm run build
         env:
@@ -111,6 +113,16 @@ jobs:
           echo "export const BUILD_ID = '${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}'" > netlify/lib/build.ts
           cat netlify/lib/build.ts
       - name: Deploy to Netlify
+        env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          SESSION_SECRET: ${{ secrets.SESSION_SECRET }}
+          TURNSTILE_SECRET_KEY: ${{ secrets.TURNSTILE_SECRET_KEY }}
+          # Stripe is a sandbox for development and staging only: production
+          # never receives any Stripe secret.
+          STRIPE_SECRET_KEY: ${{ github.ref_name != 'main' && secrets.STRIPE_SECRET_KEY || '' }}
+          STRIPE_WEBHOOK_SECRET: ${{ github.ref_name != 'main' && secrets.STRIPE_WEBHOOK_SECRET || '' }}
         run: |
           STRIPE_ARGS=()
           if [ "$GITHUB_REF_NAME" = "main" ]; then

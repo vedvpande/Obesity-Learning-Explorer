@@ -1,0 +1,67 @@
+// @vitest-environment node
+// The security headers in netlify.toml, checked so they can't quietly
+// disappear or fall out of step with index.html.
+import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
+
+const toml = readFileSync('netlify.toml', 'utf8')
+const html = readFileSync('index.html', 'utf8')
+
+function header(name: string) {
+  const match = toml.match(new RegExp(`^\\s*${name} = "(.*)"$`, 'm'))
+  return match?.[1]
+}
+
+test.each([
+  ['X-Frame-Options', 'DENY'],
+  ['X-Content-Type-Options', 'nosniff'],
+  ['Referrer-Policy', 'strict-origin-when-cross-origin'],
+])('%s is %s', (name, value) => {
+  expect(header(name)).toBe(value)
+})
+
+test('HSTS is at least a year', () => {
+  expect(header('Strict-Transport-Security')).toMatch(/max-age=31536000/)
+})
+
+describe('Content-Security-Policy (report-only for now)', () => {
+  const csp = header('Content-Security-Policy-Report-Only') ?? ''
+
+  test('is set, with safe defaults', () => {
+    for (const rule of [
+      "default-src 'self'",
+      "object-src 'none'",
+      "base-uri 'self'",
+      "frame-ancestors 'none'",
+      "form-action 'self'",
+    ]) {
+      expect(csp).toContain(rule)
+    }
+  })
+
+  test("scripts never allow 'unsafe-inline' or 'unsafe-eval'", () => {
+    const scripts = csp
+      .split(';')
+      .find((d) => d.trim().startsWith('script-src'))
+    expect(scripts).toBeDefined()
+    expect(scripts).not.toContain('unsafe-inline')
+    expect(scripts).not.toContain('unsafe-eval')
+  })
+
+  test('allows the inline theme script in index.html by its hash', () => {
+    const inline = [
+      ...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g),
+    ].map((m) => m[1]!)
+    expect(inline).toHaveLength(1)
+    const hash = createHash('sha256').update(inline[0]!).digest('base64')
+    expect(csp).toContain(`'sha256-${hash}'`)
+  })
+
+  test('allows the Google sign-in and Turnstile scripts and frames', () => {
+    expect(csp).toContain('https://accounts.google.com/gsi/client')
+    expect(csp).toMatch(/script-src[^;]*https:\/\/challenges\.cloudflare\.com/)
+    expect(csp).toMatch(
+      /frame-src[^;]*https:\/\/accounts\.google\.com[^;]*https:\/\/challenges\.cloudflare\.com/,
+    )
+  })
+})
