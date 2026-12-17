@@ -59,7 +59,7 @@ Response:
       **development** and **staging** environments. (Local testing uses the secret printed by
       `stripe listen`, which was never exposed.)
 - [x] 3. Re-run the latest dev and test deploys so the sites load the new value.
-- [ ] 4. Leave `STRIPE_WEBHOOK_SECRET=` empty in `.env.example`.
+- [x] 4. Leave `STRIPE_WEBHOOK_SECRET=` empty in `.env.example`.
 
 The old value stays in git history (rules forbid rewriting history with a
 force-push), which is why rolling the secret is the fix.
