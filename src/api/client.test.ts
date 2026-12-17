@@ -105,6 +105,8 @@ test('an error without JSON still gives a friendly message', async () => {
 test('fetchMe returns the user, or null when signed out or offline', async () => {
   respond(200, { name: 'Ann', email: 'a@b.c' })
   expect(await fetchMe()).toEqual({ name: 'Ann', email: 'a@b.c' })
+  respond(200, null)
+  expect(await fetchMe()).toBeNull()
   respond(401, { error: 'Sign in to continue.' })
   expect(await fetchMe()).toBeNull()
   vi.stubGlobal(
