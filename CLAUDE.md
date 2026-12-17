@@ -33,6 +33,7 @@ It does not diagnose or give medical advice; it shows a disclaimer.
 - npm run build       production build
 - npm run db:generate Drizzle: create a migration from src/db/schema.ts
 - npm run db:migrate  Drizzle: apply migrations to DATABASE_URL
+- npm run db:seed     load data/obesity_countries.csv into the database (safe to re-run)
 ```
 
 ## Rules (always follow)
