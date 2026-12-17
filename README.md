@@ -119,7 +119,7 @@ In CI the `VITE_` values come from the GitHub variables without the prefix (`APP
 - **Sign-in is Google only.** Sessions last 7 days, and signing out clears the cookie but does not cancel a copied session token on the server (see [docs/security.md](docs/security.md)).
 - **My Report holds up to 200 facts**, with notes up to 280 characters.
 - **Premium is a demo.** Stripe test mode only, on dev and staging; production has no payments, and every feature is free.
-- **The Content-Security-Policy is report-only** until sign-in and Turnstile are checked with it (see [docs/security.md](docs/security.md)).
+- **A strict Content-Security-Policy is enforced.** A new third-party script or service must be added to it in `netlify.toml`, or the browser blocks it (see [docs/security.md](docs/security.md)).
 - **Not medical advice.** No BMI calculator, no personal health data, and no diet or weight-loss advice, by design.
 - **Deploys use Netlify credits.** When they run out, deploys stop until credits are added (the live site keeps the last release).
 
