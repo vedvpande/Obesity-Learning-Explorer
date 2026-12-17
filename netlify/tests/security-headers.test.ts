@@ -24,8 +24,13 @@ test('HSTS is at least a year', () => {
   expect(header('Strict-Transport-Security')).toMatch(/max-age=31536000/)
 })
 
-describe('Content-Security-Policy (report-only for now)', () => {
-  const csp = header('Content-Security-Policy-Report-Only') ?? ''
+describe('Content-Security-Policy (enforced)', () => {
+  const csp = header('Content-Security-Policy') ?? ''
+
+  test('is enforced, not just reported', () => {
+    expect(header('Content-Security-Policy-Report-Only')).toBeUndefined()
+    expect(csp).not.toBe('')
+  })
 
   test('is set, with safe defaults', () => {
     for (const rule of [
