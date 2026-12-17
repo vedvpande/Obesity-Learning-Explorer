@@ -132,12 +132,14 @@ npm run dev               # site + API at http://localhost:8888
 | Command                                       | What it does                                        |
 | --------------------------------------------- | --------------------------------------------------- |
 | `npm run dev`                                 | Netlify dev: site + `/api` at http://localhost:8888 |
-| `npm run dev:vite`                            | Site only at http://localhost:5173 (no `/api`)      |
+| `npm run dev:vite`                            | Site only at http://localhost:5173 (`/api` needs `npm run dev` running) |
 | `npm test`                                    | All tests (Vitest); no database needed              |
 | `npm run lint` · `typecheck` · `format:check` | The same checks CI runs                             |
 | `npm run format`                              | Format every file with Prettier                     |
 | `npm run build`                               | Type-check and build into `dist/`                   |
 | `npm run db:generate`                         | Make a migration after changing `src/db/schema.ts`  |
+
+While `npm run dev` runs, http://localhost:5173 works too: Vite passes `/api` on to port 8888 ([scripts/vite-api-proxy.ts](scripts/vite-api-proxy.ts)).
 
 Set `APP_ENV=local` in `.env`: the session cookie then works on plain `http://localhost`, because it drops the `Secure` flag.
 
