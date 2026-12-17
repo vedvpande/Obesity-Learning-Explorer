@@ -1,0 +1,14 @@
+# Obesity Learning Explorer
+
+> A learning site that helps students look up, compare and cite adult obesity
+> rates (adults 18+) for 199 countries from 1990 to 2022. Data: Our World in
+> Data, "Obesity in adults" (WHO data). It does not give medical advice and
+> stores no patient data.
+
+## Pages
+
+- [Home](https://obesity-explorer-ved.netlify.app/): what the site does and a fact ready to cite
+- [Explore](https://obesity-explorer-ved.netlify.app/explore): one country's rate, its trend since 1990, and a comparison with a second country
+- [Rankings](https://obesity-explorer-ved.netlify.app/rankings): every country ranked by its 2022 rate
+- [Learn](https://obesity-explorer-ved.netlify.app/learn): what the numbers mean and how to cite them
+- [About](https://obesity-explorer-ved.netlify.app/about): the data source, its limits and the disclaimer
