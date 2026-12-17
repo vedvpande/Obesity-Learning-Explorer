@@ -4,6 +4,15 @@
   publish = "dist"
   functions = "netlify/functions"
 
+# /.well-known/ is for machine-readable files (for example the AI catalog
+# Lighthouse looks for at /.well-known/ai-catalog.json). We publish none, so
+# answer a real 404 instead of the app's HTML, which tools read as a broken
+# file. Real files in public/ (robots.txt, llms.txt) are served before any rule.
+[[redirects]]
+  from = "/.well-known/*"
+  to = "/404.html"
+  status = 404
+
 # Single-page app: send unknown paths to index.html.
 # API functions use config.path = "/api/..." and run before this rule.
 [[redirects]]
@@ -19,6 +28,9 @@
     Referrer-Policy = "strict-origin-when-cross-origin"
     Permissions-Policy = "camera=(), microphone=(), geolocation=()"
     Strict-Transport-Security = "max-age=31536000; includeSubDomains"
+    # Keeps other sites' windows from reaching into ours. "allow-popups" so
+    # the Google sign-in popup can still report back (Google's advice for GSI).
+    Cross-Origin-Opener-Policy = "same-origin-allow-popups"
     # Content-Security-Policy (enforced): only our own files, Google sign-in,
     # Cloudflare Turnstile and PostHog may load or be contacted. Checked with
     # no violations on every public page, Turnstile, the Google button and
