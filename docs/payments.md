@@ -34,6 +34,9 @@ go to url ───────────────────────�
 - **Only Stripe can make someone Premium**, through a webhook with a valid
   signature over the **raw** request body. Unsigned, forged, re-signed or
   edited events get `400` and change nothing.
+- **Only our Premium checkout counts.** `/api/checkout` sets
+  `metadata.purpose = "premium"`; the webhook ignores any other paid
+  session in the Stripe account.
 - **Each event is handled once.** Its id goes into `stripe_events` first; a
   repeated delivery finds it there and does nothing.
 - **Never on production:** `APP_ENV=production` turns both endpoints into
