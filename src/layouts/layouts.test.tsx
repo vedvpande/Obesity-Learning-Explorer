@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { fetchMe, signOut } from '../api/client.ts'
 import App from '../App.tsx'
@@ -95,8 +101,12 @@ test.each(everyLayout)(
     vi.mocked(fetchMe).mockResolvedValue(url === '/login' ? null : ANN)
     renderAt(url)
     await screen.findByRole('heading', { level: 1, name: heading })
-    expect(document.title).toContain('Obesity Learning Explorer')
-    if (url !== '/') expect(document.title).toContain(heading)
+    // usePageTitle sets the title in an effect, which can run just after the
+    // heading appears, so wait for it (it failed once in CI without this).
+    await waitFor(() => {
+      expect(document.title).toContain('Obesity Learning Explorer')
+      if (url !== '/') expect(document.title).toContain(heading)
+    })
   },
 )
 
