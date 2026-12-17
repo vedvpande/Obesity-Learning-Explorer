@@ -80,7 +80,8 @@ export type SignedInUser = {
   isPremium?: boolean
 }
 
-// Who is signed in? null when signed out (401) or the server can't be reached.
+// Who is signed in? null when signed out (the server answers 200 null) or
+// the server can't be reached.
 export async function fetchMe(): Promise<SignedInUser | null> {
   try {
     return await request<SignedInUser>('/api/auth/me')
