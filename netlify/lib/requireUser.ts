@@ -11,24 +11,28 @@ const uuid = z.uuid()
 //   const auth = await requireUser(req)
 //   if (auth instanceof Response) return auth
 //   ...then use auth.userId in every query.
-// Answers 401 if there is no valid session or the user no longer exists.
+// Answers 401 if there is no valid session, the user no longer exists, or
+// they have signed out since this token was made.
 export async function requireUser(
   req: Request,
 ): Promise<{ userId: string } | Response> {
   const token = readCookie(req, SESSION_COOKIE)
   if (!token) return error(401, 'Sign in to continue.')
 
-  const userId = await readSessionToken(token)
-  if (!userId || !uuid.safeParse(userId).success) {
+  const session = await readSessionToken(token)
+  if (!session || !uuid.safeParse(session.userId).success) {
     return error(401, 'Your session has ended. Please sign in again.')
   }
 
   const [user] = await getDb()
-    .select({ id: users.id })
+    .select({ id: users.id, sessionVersion: users.sessionVersion })
     .from(users)
-    .where(eq(users.id, userId))
+    .where(eq(users.id, session.userId))
     .limit(1)
-  if (!user) return error(401, 'Your session has ended. Please sign in again.')
+  // No user (deleted), or the token is from before their last sign-out.
+  if (!user || user.sessionVersion !== session.version) {
+    return error(401, 'Your session has ended. Please sign in again.')
+  }
 
-  return { userId }
+  return { userId: session.userId }
 }
