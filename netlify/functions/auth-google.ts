@@ -59,10 +59,15 @@ export default async function handler(req: Request) {
           updatedAt: sql`now()`,
         },
       })
-      .returning({ id: users.id, name: users.name, email: users.email })
+      .returning({
+        id: users.id,
+        name: users.name,
+        email: users.email,
+        sessionVersion: users.sessionVersion,
+      })
     if (!user) return serverError('POST /api/auth/google', 'no user row')
 
-    const token = await createSessionToken(user.id)
+    const token = await createSessionToken(user.id, user.sessionVersion)
     return new Response(
       JSON.stringify({ name: user.name, email: user.email }),
       {

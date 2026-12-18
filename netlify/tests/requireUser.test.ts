@@ -7,13 +7,15 @@ vi.mock('../lib/db.ts', () => ({ getDb: vi.fn() }))
 
 const USER = '3f2504e0-4f89-41d3-9a0c-0305e82c3301'
 
-// Stand-in for Drizzle's select(...).from(...).where(...).limit(1)
-function usersInDb(ids: string[]) {
+// Stand-in for Drizzle's select(...).from(...).where(...).limit(1).
+// Users are at session version 0 unless given.
+function usersInDb(ids: string[], sessionVersion = 0) {
   vi.mocked(getDb).mockReturnValue({
     select: () => ({
       from: () => ({
         where: () => ({
-          limit: () => Promise.resolve(ids.map((id) => ({ id }))),
+          limit: () =>
+            Promise.resolve(ids.map((id) => ({ id, sessionVersion }))),
         }),
       }),
     }),
@@ -49,6 +51,21 @@ test('a forged cookie → 401', async () => {
 test('a valid cookie for a user that exists → that user id', async () => {
   usersInDb([USER])
   const token = await createSessionToken(USER)
+  expect(await requireUser(withCookie(`session=${token}`))).toEqual({
+    userId: USER,
+  })
+})
+
+test('a token from before the user signed out (old version) → 401', async () => {
+  usersInDb([USER], 1)
+  const token = await createSessionToken(USER, 0)
+  const result = await requireUser(withCookie(`session=${token}`))
+  expect((result as Response).status).toBe(401)
+})
+
+test('a token for the user’s current version → that user id', async () => {
+  usersInDb([USER], 3)
+  const token = await createSessionToken(USER, 3)
   expect(await requireUser(withCookie(`session=${token}`))).toEqual({
     userId: USER,
   })

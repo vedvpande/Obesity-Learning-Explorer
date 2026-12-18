@@ -4,6 +4,7 @@ import {
   char,
   check,
   index,
+  integer,
   numeric,
   pgTable,
   primaryKey,
@@ -64,6 +65,10 @@ export const users = pgTable('users', {
   name: text('name'),
   // Set to true by the Stripe webhook after a paid test-mode Checkout.
   isPremium: boolean('is_premium').notNull().default(false),
+  // Goes up by 1 on every sign-out. Each session token carries the version
+  // it was made with, and requireUser refuses a token whose version is out of
+  // date, so signing out cancels every copy of the old session token.
+  sessionVersion: integer('session_version').notNull().default(0),
   ...timestamps,
 })
 
