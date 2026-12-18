@@ -74,7 +74,7 @@ To check that a site is up, open `/api/health` on it. It answers `{"status":"ok"
 | `GET /api/rankings`        | anyone          | Every country's 1990 and 2022 rates                          |
 | `POST /api/auth/google`    | anyone          | Turnstile + Google token → session cookie                    |
 | `GET /api/auth/me`         | anyone          | Your name, email and Premium status, or `null` if signed out |
-| `POST /api/auth/logout`    | anyone          | Clears the session cookie                                    |
+| `POST /api/auth/logout`    | anyone          | Ends the session on the server and clears the cookie         |
 | `/api/saved-facts`         | signed in       | List, save, edit and delete **your own** saved facts         |
 | `POST /api/checkout`       | signed in       | Starts a Stripe test checkout (404 on production)            |
 | `POST /api/stripe-webhook` | Stripe          | Signed payment notice → Premium (404 on production)          |
@@ -198,6 +198,7 @@ The full checklist, review findings and one incident are in [docs/security.md](d
 - **Sign-in is checked on the server.**
   - Turnstile is checked first, then the Google ID token (it must be made for our client id, with a verified email).
   - The session is a signed HS256 cookie: HttpOnly, Secure and SameSite=Lax, lasting 7 days.
+  - Signing out ends the session on the server too: it raises the user's `session_version`, so every copy of the old token stops working.
 - **CSRF protection.** POST, PATCH and DELETE need our own Origin, a JSON body and a size limit.
 - **Safe errors.** Users see a friendly message. Logs keep only a setting name, error type or Postgres error code, never a value.
 - **Payments are a sandbox.**
@@ -214,7 +215,7 @@ The full checklist, review findings and one incident are in [docs/security.md](d
 - **The data is a snapshot.** It comes from the CSV through `npm run db:seed`, not live, so it only changes when the file is updated and seeded again.
 - **Two countries at most** on the Explore comparison. Rankings shows every country, but only for 1990 and 2022.
 - **Rates are rounded to one decimal place** on screen and in citations.
-- **Google is the only way to sign in.** Signing out clears the cookie, but a copied session token stays valid until it expires after 7 days (accepted risk; see [docs/security.md](docs/security.md)).
+- **Google is the only way to sign in.** Signing out signs you out on every device, because it cancels all your sessions at once.
 - **My Report holds up to 200 facts**, with notes of up to 280 characters.
 - **Premium is a demo.** Stripe test mode only, on dev and staging. Production has no payments, and every feature is free.
 - **The Content-Security-Policy is strict.** A new third-party script or service must be added to it in `netlify.toml`, or the browser blocks it.
