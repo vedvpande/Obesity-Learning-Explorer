@@ -7,6 +7,7 @@ import { PGlite } from '@electric-sql/pglite'
 import { eq } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/pglite'
 import { migrate } from 'drizzle-orm/pglite/migrator'
+import { SignJWT } from 'jose'
 import { users } from '../../src/db/schema.ts'
 import signIn from '../functions/auth-google.ts'
 import logout from '../functions/auth-logout.ts'
@@ -22,6 +23,7 @@ vi.mock('../lib/turnstile.ts', () => ({ verifyTurnstile: vi.fn() }))
 vi.mock('../lib/google.ts', () => ({ verifyGoogleIdToken: vi.fn() }))
 
 const SITE = 'https://dev--site.netlify.app'
+const SECRET = 'test-secret-that-is-long-enough-1234567890'
 const ANN = '11111111-1111-4111-8111-111111111111'
 const BEN = '22222222-2222-4222-8222-222222222222'
 
@@ -29,7 +31,7 @@ let client: PGlite
 let db: ReturnType<typeof drizzle>
 
 beforeEach(async () => {
-  vi.stubEnv('SESSION_SECRET', 'test-secret-that-is-long-enough-1234567890')
+  vi.stubEnv('SESSION_SECRET', SECRET)
   vi.stubEnv('APP_URL', SITE)
   vi.stubEnv('APP_ENV', 'development')
   client = new PGlite()
@@ -79,22 +81,66 @@ test('new users start at session version 0, and their session works', async () =
   expect((await listFacts(await cookieFor(ANN))).status).toBe(200)
 })
 
-test('signing out cancels every copy of the session token', async () => {
-  const anns = await cookieFor(ANN)
-  const stolenCopy = anns
+// A token as made before session versions existed (no "ver" in it).
+async function cookieWithoutVersion(userId: string) {
+  const token = await new SignJWT({})
+    .setProtectedHeader({ alg: 'HS256' })
+    .setSubject(userId)
+    .setIssuedAt()
+    .setExpirationTime('7d')
+    .sign(new TextEncoder().encode(SECRET))
+  return `session=${token}`
+}
 
-  const res = await signOut(anns)
+test('signing out cancels every copy of the session token', async () => {
+  // Two different tokens for Ann: the browser's, and one copied elsewhere
+  // (made separately, as on another device or by a thief).
+  const browsers = await cookieFor(ANN)
+  const otherToken = await new SignJWT({ ver: 0 })
+    .setProtectedHeader({ alg: 'HS256' })
+    .setSubject(ANN)
+    .setIssuedAt(Math.floor(Date.now() / 1000) - 60) // made a minute earlier
+    .setExpirationTime('7d')
+    .sign(new TextEncoder().encode(SECRET))
+  const otherCopy = `session=${otherToken}`
+  expect(otherCopy).not.toBe(browsers)
+  expect((await listFacts(otherCopy)).status).toBe(200)
+
+  const res = await signOut(browsers)
   expect(res.status).toBe(204)
   expect(res.headers.get('set-cookie')).toContain('Max-Age=0')
   expect(await versionOf(ANN)).toBe(1)
 
-  // Both the browser's copy and a stolen copy are now refused.
-  expect((await listFacts(anns)).status).toBe(401)
-  expect((await listFacts(stolenCopy)).status).toBe(401)
+  // Both are now refused.
+  expect((await listFacts(browsers)).status).toBe(401)
+  expect((await listFacts(otherCopy)).status).toBe(401)
   const who = await me(
-    new Request(`${SITE}/api/auth/me`, { headers: { cookie: stolenCopy } }),
+    new Request(`${SITE}/api/auth/me`, { headers: { cookie: otherCopy } }),
   )
   expect(await who.json()).toBeNull()
+})
+
+test('a token from before this change works until the user signs out, then is refused', async () => {
+  const old = await cookieWithoutVersion(ANN)
+  expect((await listFacts(old)).status).toBe(200) // nobody signed out by the update
+  await signOut(await cookieFor(ANN))
+  expect((await listFacts(old)).status).toBe(401)
+})
+
+test('another website cannot sign anyone out (CSRF)', async () => {
+  const res = await logout(
+    new Request(`${SITE}/api/auth/logout`, {
+      method: 'POST',
+      headers: {
+        origin: 'https://evil.example',
+        'content-type': 'application/json',
+        cookie: await cookieFor(ANN),
+      },
+    }),
+  )
+  expect(res.status).toBe(403)
+  expect(res.headers.get('set-cookie')).toBeNull()
+  expect(await versionOf(ANN)).toBe(0)
 })
 
 test('signing out one user does not affect anyone else', async () => {
