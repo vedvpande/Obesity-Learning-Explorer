@@ -52,17 +52,19 @@ stripe_events   (stands alone: webhook events already handled)
 
 ### `users` (one row per signed-in student)
 
-| Column                     | Type          | Required | Notes                                      |
-| -------------------------- | ------------- | -------- | ------------------------------------------ |
-| `id`                       | `uuid`        | yes      | **Primary key**, random                    |
-| `google_sub`               | `text`        | yes      | **Unique**, Google's permanent account id  |
-| `email`                    | `text`        | yes      | from Google                                |
-| `name`                     | `text`        | no       | from Google, may be missing                |
-| `is_premium`               | `boolean`     | yes      | default `false`; set by the Stripe webhook |
-| `created_at`, `updated_at` | `timestamptz` | yes      |                                            |
+| Column                     | Type          | Required | Notes                                       |
+| -------------------------- | ------------- | -------- | ------------------------------------------- |
+| `id`                       | `uuid`        | yes      | **Primary key**, random                     |
+| `google_sub`               | `text`        | yes      | **Unique**, Google's permanent account id   |
+| `email`                    | `text`        | yes      | from Google                                 |
+| `name`                     | `text`        | no       | from Google, may be missing                 |
+| `is_premium`               | `boolean`     | yes      | default `false`; set by the Stripe webhook  |
+| `session_version`          | `integer`     | yes      | default `0`; goes up by 1 on every sign-out |
+| `created_at`, `updated_at` | `timestamptz` | yes      |                                             |
 
 - **Random `uuid`:** does not reveal how many users exist.
 - **`google_sub` is the identity:** email addresses can change, `sub` never does.
+- **`session_version` cancels old sessions:** each session token holds the version it was made with, and an out-of-date token is refused, so signing out ends the session everywhere.
 - **Nothing else is stored about a person:** no health, age, school or location data.
 
 ### `saved_facts` (My Report, owned by a user)

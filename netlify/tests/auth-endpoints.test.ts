@@ -29,7 +29,12 @@ function fakeDb({ meRow = { name: 'Ann', email: 'ann@example.com' } } = {}) {
             return {
               returning: () =>
                 Promise.resolve([
-                  { id: USER, name: 'Ann', email: 'ann@example.com' },
+                  {
+                    id: USER,
+                    name: 'Ann',
+                    email: 'ann@example.com',
+                    sessionVersion: 0,
+                  },
                 ]),
             }
           },
@@ -41,7 +46,11 @@ function fakeDb({ meRow = { name: 'Ann', email: 'ann@example.com' } } = {}) {
         where: () => ({
           limit: () =>
             Promise.resolve(
-              'id' in cols ? [{ id: USER }] : meRow ? [meRow] : [],
+              'id' in cols
+                ? [{ id: USER, sessionVersion: 0 }]
+                : meRow
+                  ? [meRow]
+                  : [],
             ),
         }),
       }),

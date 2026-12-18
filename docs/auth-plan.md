@@ -72,6 +72,6 @@ Login/logout work; pages with data redirect to login when logged out; a user can
 - `Cache-Control: private, no-store` on all JSON API responses
 - Sign-out failure: show an error and re-check instead of always showing "signed out"
 - Turnstile: also check the returned `hostname` (and optionally an `action`)
-- Session: issuer/audience claims; a way to revoke sessions early; a different SESSION_SECRET per environment
+- Session: issuer/audience claims; a different SESSION_SECRET per environment (revoking sessions early: done, `users.session_version`)
 - Rate limits on /api/auth/* and /api/saved-facts
 - Stream the request body and stop at 4 KB
