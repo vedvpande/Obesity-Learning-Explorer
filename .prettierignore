@@ -6,3 +6,6 @@ README.md
 drizzle
 # Third-party agent skills (Stripe), kept exactly as published.
 .agents
+# Third-party agent skills (Neon, installed by `neon skills`), kept exactly as published.
+.claude/skills/neon
+.claude/skills/neon-postgres
