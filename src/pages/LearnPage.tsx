@@ -7,6 +7,7 @@ import {
   EXAMPLE_COUNTRY,
   EXAMPLE_ROW,
 } from '../lib/facts.ts'
+import { useActiveSection } from '../lib/useActiveSection.ts'
 
 const linkClass = textLink
 const textClass = 'mt-4 text-base leading-8 text-ink-2 sm:text-lg'
@@ -30,7 +31,10 @@ function exampleCitation() {
   return buildFactSentence(EXAMPLE_COUNTRY, EXAMPLE_ROW)
 }
 
+const contentIds = contents.map((c) => c.id)
+
 function LearnPage() {
+  const activeId = useActiveSection(contentIds)
   return (
     <div className={`${pageContainer} pt-12 pb-8 lg:pt-16`}>
       <PageHeader
@@ -48,16 +52,24 @@ function LearnPage() {
             On this page
           </p>
           <ol className="mt-3 border-l border-line">
-            {contents.map((c) => (
-              <li key={c.id}>
-                <a
-                  href={`#${c.id}`}
-                  className="-ml-px block border-l-2 border-transparent py-2 pl-4 text-sm text-ink-2 hover:border-accent hover:text-ink"
-                >
-                  {c.label}
-                </a>
-              </li>
-            ))}
+            {contents.map((c) => {
+              const current = c.id === activeId
+              return (
+                <li key={c.id}>
+                  <a
+                    href={`#${c.id}`}
+                    aria-current={current ? 'location' : undefined}
+                    className={`-ml-px block border-l-2 py-2 pl-4 text-sm hover:border-accent hover:text-ink ${
+                      current
+                        ? 'border-accent font-semibold text-ink'
+                        : 'border-transparent text-ink-2'
+                    }`}
+                  >
+                    {c.label}
+                  </a>
+                </li>
+              )
+            })}
           </ol>
         </nav>
 

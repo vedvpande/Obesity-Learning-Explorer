@@ -1,4 +1,10 @@
-import { render, screen, within } from '@testing-library/react'
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { OWID_SOURCE } from '../db/seedData.ts'
 import LearnPage, { SUPPORT_URL } from './LearnPage.tsx'
@@ -84,4 +90,46 @@ test('contains no diet, calorie or weight-loss advice', () => {
   expect(container).not.toHaveTextContent(
     /calorie|diet plan|lose weight|weight loss|ideal weight/i,
   )
+})
+
+// jsdom has no layout, so give each heading a position on screen.
+function placeHeadings(tops: Record<string, number>) {
+  return vi
+    .spyOn(Element.prototype, 'getBoundingClientRect')
+    .mockImplementation(function (this: Element) {
+      return { top: tops[this.id] ?? 0 } as DOMRect
+    })
+}
+
+test('"On this page" marks the section being read as you scroll', async () => {
+  const tops = {
+    'meaning-heading': 200,
+    'causes-heading': 900,
+    'cite-heading': 1600,
+    'support-heading': 2300,
+  }
+  const spy = placeHeadings(tops)
+  renderPage()
+  const nav = screen.getByRole('navigation', { name: 'On this page' })
+  const link = (name: string) => within(nav).getByRole('link', { name })
+  const current = () =>
+    within(nav)
+      .getAllByRole('link')
+      .filter((l) => l.getAttribute('aria-current') === 'location')
+      .map((l) => l.textContent)
+
+  // At the top of the page, the first section is the one being read.
+  expect(current()).toEqual(['What “obesity rate” means'])
+
+  // Scroll so "Common causes" passes the top of the window.
+  Object.assign(tops, {
+    'meaning-heading': -500,
+    'causes-heading': 80,
+    'cite-heading': 800,
+  })
+  fireEvent.scroll(window)
+  await waitFor(() => expect(current()).toEqual(['Common causes']))
+  expect(link('Common causes')).toHaveClass('font-semibold')
+  expect(link('How to cite this data')).not.toHaveAttribute('aria-current')
+  spy.mockRestore()
 })
