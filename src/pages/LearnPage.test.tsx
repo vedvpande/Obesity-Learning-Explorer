@@ -54,8 +54,15 @@ test('the citation example has country, year, rate and source', () => {
 
 test('the support link opens safely in a new tab', () => {
   renderPage()
-  const link = screen.getByRole('link', { name: /Get support from Beat/ })
+  const link = screen.getByRole('link', {
+    name: /National Institute of Mental Health/,
+  })
+  expect(SUPPORT_URL).toBe(
+    'https://www.nimh.nih.gov/health/topics/eating-disorders',
+  )
   expect(link).toHaveAttribute('href', SUPPORT_URL)
+  expect(screen.getByText(/call or text 988/)).toBeInTheDocument()
+  expect(screen.queryByText(/Beat/)).not.toBeInTheDocument()
   expect(link).toHaveAttribute('target', '_blank')
   expect(link).toHaveAttribute('rel', 'noopener noreferrer')
   expect(link).toHaveAccessibleName(/opens in a new tab/)
