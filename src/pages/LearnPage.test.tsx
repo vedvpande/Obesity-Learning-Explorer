@@ -55,11 +55,9 @@ test('the citation example has country, year, rate and source', () => {
 test('the support link opens safely in a new tab', () => {
   renderPage()
   const link = screen.getByRole('link', {
-    name: /^Get support from NIMH, the US National Institute of Mental Health \(opens in a new tab\)$/,
+    name: /^Get support from NEDA, the US eating disorder charity \(opens in a new tab\)$/,
   })
-  expect(SUPPORT_URL).toBe(
-    'https://www.nimh.nih.gov/health/topics/eating-disorders',
-  )
+  expect(SUPPORT_URL).toBe('https://www.nationaleatingdisorders.org/')
   expect(link).toHaveAttribute('href', SUPPORT_URL)
   expect(
     screen.getByText(
