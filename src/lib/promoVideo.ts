@@ -1,19 +1,38 @@
 // Media for the landing-page video tour (see src/components/PromoVideo.tsx).
 // The files are built by marketing/ad/ and copied by `node render.mjs publish`.
 
-// Same breakpoint as the CSS below: phones held upright get the 9x16 cut.
-export const PORTRAIT_QUERY = '(max-width: 639px) and (orientation: portrait)'
+export type PromoFormat = 'landscape' | 'portrait'
 
-export const MEDIA = {
+// Both cuts are shown, widescreen first.
+export const MEDIA: Record<
+  PromoFormat,
+  {
+    video: string
+    poster: string
+    width: number
+    height: number
+    title: string
+    hint: string
+  }
+> = {
   landscape: {
     video: '/media/promo-16x9.mp4',
     poster: '/media/poster-16x9.jpg',
+    width: 1920,
+    height: 1080,
+    title: 'Widescreen (16:9)',
+    hint: 'For laptops, classrooms and TVs.',
   },
   portrait: {
     video: '/media/promo-9x16.mp4',
     poster: '/media/poster-9x16.jpg',
+    width: 1080,
+    height: 1920,
+    title: 'Vertical (9:16)',
+    hint: 'For phones.',
   },
-} as const
+}
+export const FORMATS: PromoFormat[] = ['landscape', 'portrait']
 export const CAPTIONS = '/media/promo-captions.vtt'
 
 // The words shown on screen, for anyone who can't watch the video.
@@ -27,10 +46,3 @@ export const ON_SCREEN_TEXT = [
   'Rank. Learn. Cite.',
   'Explore the data: obesity-explorer-ved.netlify.app. Free, no sign-in needed. For education only. Not medical advice.',
 ]
-
-export function pickFormat(): keyof typeof MEDIA {
-  return typeof window.matchMedia === 'function' &&
-    window.matchMedia(PORTRAIT_QUERY).matches
-    ? 'portrait'
-    : 'landscape'
-}
