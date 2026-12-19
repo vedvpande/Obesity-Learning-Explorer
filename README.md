@@ -38,7 +38,7 @@ Taken from the production site.
 
 ## Promo video
 
-A 30-second tour of the site in two cuts. It has original music and captions, and no narration. It is also on the home page, in "See it in action".
+A 30-second tour of the site in two cuts. It has original music, captions built into the picture (so they show in any player), and no narration. It is also on the home page, in "See it in action".
 
 | Widescreen (16:9), 1920×1080 | Vertical (9:16), 1080×1920 |
 | --- | --- |
