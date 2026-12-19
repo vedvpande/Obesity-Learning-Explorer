@@ -19,6 +19,7 @@ Students researching obesity for school struggle to find clear, trustworthy stat
 | **Rankings**  | Sort every country by name, 1990 rate, 2022 rate or change (percentage points)                                                   |
 | **Learn**     | Read what an "obesity rate" measures, common causes, and how to cite                                                             |
 | **About**     | The data source, its limits and the disclaimer                                                                                   |
+| **Licenses**  | The license for the data, the fonts, and the music and sound in the video tour                                                   |
 | **My Report** | After signing in with Google: save facts with a short note, and copy all citations at once                                       |
 | **Premium**   | A one-time $5 **test-mode** upgrade (Stripe sandbox) that only supports the project; every feature stays free. Not on production |
 
@@ -63,7 +64,7 @@ To check that a site is up, open `/api/health` on it. It answers `{"status":"ok"
 
 ```text
   Browser: React single-page app (src/)
-    │  pages: Home · Explore · Rankings · Learn · About · Login · My Report · Premium
+    │  pages: Home · Explore · Rankings · Learn · About · Licenses · Login · My Report · Premium
     │  calls /api/* on the same site; the session is an HttpOnly cookie
     ▼
   Netlify Functions v2 (netlify/functions, one file per /api route)
@@ -121,6 +122,7 @@ The tables are described in [docs/data-model.md](docs/data-model.md).
 | Testing        | Vitest, Testing Library, jsdom, PGlite (an in-memory Postgres for API tests)              |
 | Code quality   | ESLint, Prettier, `tsc --noEmit`, `npm audit`                                             |
 | CI/CD          | GitHub Actions → Netlify CLI deploy                                                       |
+| Promo video    | `marketing/ad/`: `puppeteer-core` (its only package) and FFmpeg; MP4s stored with Git LFS |
 
 ## How to run it locally
 
@@ -159,7 +161,7 @@ Set `APP_ENV=local` in `.env`: the session cookie then works on plain `http://lo
 
 **Names only.** Real values live in your local `.env`, which git ignores, and in GitHub environment secrets and variables. `VITE_` values are built into the website that visitors download, so they must never be secret.
 
-<!-- TODO: I listed these from the code (process.env / import.meta.env) and the CI workflow. I was not allowed to open .env.example, so check its names match this table. -->
+<!-- TODO: these names match every process.env / import.meta.env in the code and the CI workflow. Claude Code is not allowed to open .env.example, so check its names match this table. -->
 
 | Name                                    | Kind     | Used for                                                            |
 | --------------------------------------- | -------- | ------------------------------------------------------------------- |
@@ -179,6 +181,17 @@ Set `APP_ENV=local` in `.env`: the session cookie then works on plain `http://lo
 | `VITE_POSTHOG_KEY`, `VITE_POSTHOG_HOST` | public   | Analytics, only after the visitor allows it                         |
 
 In CI, the `VITE_` values come from GitHub variables without the prefix: `APP_ENV`, `GOOGLE_CLIENT_ID`, `TURNSTILE_SITE_KEY`, `POSTHOG_KEY` and `POSTHOG_HOST`.
+
+## How we ship
+
+`feature/<short-name>` → pull request into `dev` → `test` (staging) → `main` (production).
+
+- **Small branches:** one change per `feature/` branch. Nobody pushes straight to `dev`, `test` or `main`.
+- **Checks first:** every pull request must pass format check, lint, typecheck, tests, build and a security audit before it can merge. The badge at the top shows the latest result on `main`.
+- **Look before promoting:** each merge deploys that branch's site, so a change is checked on dev and on staging before it reaches production.
+- **Release with care:** each production deploy costs Netlify credits, so we release to `main` only when a change is ready for users.
+
+The details are in [How deployment works](#how-deployment-works).
 
 ## How deployment works
 
@@ -250,7 +263,7 @@ I built this app with [Claude Code](https://claude.com/claude-code) as a pair pr
   The security review in [docs/security.md](docs/security.md) was run with `security-reviewer`.
   <!-- TODO: say where you used product-manager, qa-tester and code-reviewer. Git history mentions each only once, so I couldn't confirm. Were the user stories in docs/issues/ written with product-manager? -->
 - **Planning.** Each feature has an issue in [`docs/issues/`](docs/issues) with user stories, a build order and acceptance details.
-- **Commits and pull requests.** 51 of the 78 non-merge commits are co-authored by Claude Code. Every change went through a feature branch and a pull request with CI checks.
+- **Commits and pull requests.** 69 of the 96 non-merge commits are co-authored by Claude Code. Every change went through a feature branch and a pull request with CI checks.
 - **Checking its work.** Claude Code ran lint, typecheck, tests and build before each pull request. It also checked deployed sites directly, for example `/api/health`, Content-Security-Policy errors in Chrome, and Lighthouse findings.
 - **Stripe agent skills.** The [`.agents/skills/`](.agents/skills) folder holds Stripe agent skills. <!-- TODO: say where these came from and whether you used them. -->
 - **What I learned.**

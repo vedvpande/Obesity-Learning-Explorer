@@ -37,8 +37,8 @@ function LicensesPage() {
     <div className={`${pageContainer} pt-12 pb-8 lg:pt-16`}>
       <PageHeader
         eyebrow="Credits"
-        title="Licences and credits"
-        lead="The data, fonts and sounds this site uses, who made them, and the licence for each."
+        title="Licenses and credits"
+        lead="The data, fonts and sounds this site uses, who made them, and the license for each."
       />
 
       <div className="mt-12 max-w-prose">
@@ -53,7 +53,7 @@ function LicensesPage() {
               href="https://creativecommons.org/licenses/by/4.0/"
               className={textLink}
             >
-              Creative Commons BY 4.0 licence
+              Creative Commons BY 4.0 license
             </a>
             . This site is not affiliated with the WHO or Our World in Data. For
             how the data is used, see{' '}
@@ -78,7 +78,7 @@ function LicensesPage() {
                   {f.name}, by {f.author}
                 </p>
                 <p className="mt-1 leading-7 text-ink-2">
-                  {f.use} Licence:{' '}
+                  {f.use} License:{' '}
                   <a href={f.licenseUrl} className={textLink}>
                     {f.license}
                   </a>
