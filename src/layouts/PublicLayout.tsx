@@ -145,6 +145,11 @@ function SiteFooter() {
                   About and method
                 </Link>
               </li>
+              <li>
+                <Link to="/licenses" className={link}>
+                  Licences and credits
+                </Link>
+              </li>
             </ul>
           </nav>
 

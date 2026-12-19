@@ -42,6 +42,7 @@ test('sections follow the brief, in order', () => {
     screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent),
   ).toEqual([
     'Trustworthy numbers for school work, in one place.',
+    'See it in action.',
     'How adult obesity rates shifted between 1990 and 2022.',
     'Read the numbers with care.',
     'Where the numbers come from.',
