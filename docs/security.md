@@ -25,6 +25,13 @@ and the facts they choose to save.
 | Dependencies                                   | `npm audit --omit=dev --audit-level=high` in CI; Dependabot weekly; actions pinned to commit SHAs                                            | `.github/workflows/ci-cd.yml`, `.github/dependabot.yml`           |
 | Changes are reviewed                           | Ruleset on `main`, `test` and `dev`: pull request required, `quality` check must pass, no force-push or deletion                             | GitHub ruleset `protect-main-test-dev`                            |
 
+## OWASP Top 10:2025: how the app defends
+
+- **A01 Broken Access Control:** every saved-facts query filters on the user id from the signed-in session, so another user's fact answers 404, and the `?next=` redirect after sign-in accepts only the site's own pages.
+- **A02 Security Misconfiguration:** `netlify.toml` sets an enforced Content-Security-Policy and the other security headers, secrets live only in environment variables given to the CI steps that need them, and error messages and logs never show a secret or a value.
+- **A05 Injection:** every API input is checked by a strict Zod schema that refuses unknown fields, and all database access goes through Drizzle's parameterised query builder, so no SQL is ever built from strings.
+- **A07 Authentication Failures:** sign-in checks Cloudflare Turnstile and then verifies the Google ID token on the server, and the session is a signed HttpOnly, Secure, SameSite=Lax cookie that expires after 7 days and is cancelled on every device at sign-out.
+
 ## Security review (whole app, December 2026)
 
 Run with the `security-reviewer` agent against the OWASP Top 10:2025. No
