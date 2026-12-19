@@ -9,3 +9,9 @@ drizzle
 # Third-party agent skills (Neon, installed by `neon skills`), kept exactly as published.
 .claude/skills/neon
 .claude/skills/neon-postgres
+# Promo video pipeline: generated files (capture manifest, logs, renders, audio).
+marketing/ad/assets/screens/manifest.json
+marketing/ad/output
+marketing/ad/frames
+marketing/ad/audio
+marketing/ad/node_modules
