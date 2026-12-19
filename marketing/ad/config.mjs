@@ -273,6 +273,23 @@ export const CONFIG = {
     },
   },
 
+  // Website poster: a still from the hook, once the citation chips are in.
+  poster: { at: 3.4, quality: 3 }, // ffmpeg -q:v (2-31, lower = better)
+
+  // No narration, so captions describe the sound (WebVTT, seconds).
+  captions: [
+    { start: 0, end: 2.4, text: '[Soft piano music]' },
+    { start: 2.5, end: 3.6, text: '[Three gentle ticks]' },
+    { start: 3.75, end: 7.4, text: '[Warm synth pad joins the piano]' },
+    { start: 7.5, end: 9.9, text: '[A light beat and bass come in]' },
+    { start: 10.0, end: 11.2, text: '[Click, then a soft two-note chime]' },
+    { start: 12.5, end: 17.4, text: '[Music continues, with soft ticks]' },
+    { start: 17.5, end: 22.4, text: '[Music builds to its fullest]' },
+    { start: 22.5, end: 26.2, text: '[Music thins out and rises]' },
+    { start: 26.25, end: 27.4, text: '[Soft low hit]' },
+    { start: 27.5, end: 30, text: '[Music settles on a final chord]' },
+  ],
+
   anim: {
     sceneFade: 0.35, // crossfade at each boundary (s)
     cameraPush: 0.04, // slow push-in per scene (fraction)
