@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import DistributionChart from '../components/DistributionChart.tsx'
+import PromoVideo from '../components/PromoVideo.tsx'
 import { Loading, LoadError } from '../components/ui/DataState.tsx'
 import Icon from '../components/ui/Icon.tsx'
 import {
@@ -67,6 +68,7 @@ function LandingPage() {
     <>
       <Hero />
       <Introduction />
+      <SeeItInAction />
       <DataPreview />
       <LearningSection />
       <MethodSection />
@@ -159,6 +161,31 @@ function Introduction() {
             </li>
           ))}
         </ol>
+      </div>
+    </section>
+  )
+}
+
+// A 30-second tour of the site. Nothing loads until the visitor presses play.
+function SeeItInAction() {
+  return (
+    <section
+      aria-labelledby="video-heading"
+      className={`${pageContainer} py-20`}
+    >
+      <div className="max-w-2xl">
+        <p className={eyebrow}>Video tour</p>
+        <h2 id="video-heading" className={sectionTitle}>
+          See it in action.
+        </h2>
+        <p className="mt-4 text-lg leading-8 text-ink-2">
+          In 30 seconds: look up a country, copy a ready-made citation, compare
+          two countries and rank them all. Captions are on, and there is no
+          narration.
+        </p>
+      </div>
+      <div className="mt-10">
+        <PromoVideo />
       </div>
     </section>
   )
