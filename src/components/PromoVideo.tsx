@@ -12,7 +12,9 @@ import Icon from './ui/Icon.tsx'
 // marketing/ad/, copied to public/media by `node render.mjs publish`).
 // Until the visitor presses play, each player is only a poster image and a
 // button: no <video> element, so the browser makes no media request at all.
-// No autoplay; captions are on by default; one video plays at a time.
+// No autoplay; one video plays at a time. The captions are burned into the
+// picture (node render.mjs burn), so the WebVTT track stays available from
+// the player's CC menu but is off by default, so text never shows twice.
 
 function Player({ format }: { format: PromoFormat }) {
   const media = MEDIA[format]
@@ -31,11 +33,6 @@ function Player({ format }: { format: PromoFormat }) {
       playing.catch(() => {})
     }
   }, [started])
-
-  function showCaptions(video: HTMLVideoElement) {
-    const track = video.textTracks[0]
-    if (track) track.mode = 'showing'
-  }
 
   // Starting one video pauses the other.
   function pauseOthers(video: HTMLVideoElement) {
@@ -70,7 +67,6 @@ function Player({ format }: { format: PromoFormat }) {
             preload="none"
             tabIndex={0}
             aria-label={`Obesity Learning Explorer: ${name}, 30 seconds`}
-            onLoadedMetadata={(e) => showCaptions(e.currentTarget)}
             onPlay={(e) => pauseOthers(e.currentTarget)}
           >
             <track
@@ -78,14 +74,13 @@ function Player({ format }: { format: PromoFormat }) {
               src={CAPTIONS}
               srcLang="en"
               label="English (sound descriptions)"
-              default
             />
           </video>
         ) : (
           <button
             type="button"
             onClick={() => setStarted(true)}
-            aria-label={`Play the ${name} (30 seconds, no narration, captions on)`}
+            aria-label={`Play the ${name} (30 seconds, no narration, captions in the picture)`}
             className="group absolute inset-0 size-full cursor-pointer"
           >
             <img

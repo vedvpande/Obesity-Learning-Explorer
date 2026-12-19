@@ -35,9 +35,10 @@ Run each step from `marketing/ad` unless the step says otherwise.
 | 4. Check stills | `npm run stills` | `output/stills/` |
 | 5. Silent preview | `npm run preview` | `output/preview-*.mp4` (half size, 30 fps) |
 | 6. Final render | `npm run render` | `output/promo-16x9.mp4`, `output/promo-9x16.mp4` |
+| 6b. Burn in captions | `npm run burn` | `output/promo-16x9-captioned.mp4`, `output/promo-9x16-captioned.mp4` |
 | 7. Posters | `npm run posters` | `output/poster-16x9.jpg`, `output/poster-9x16.jpg` |
 | 8. Captions | `npm run captions` | `output/captions.vtt` |
-| 9. Put on the site | `npm run publish` | copies to `public/media/` |
+| 9. Put on the site | `npm run publish` | copies the captioned videos, posters and captions to `public/media/` |
 
 Notes on the steps:
 
@@ -55,6 +56,13 @@ Notes on the steps:
   `npm run render --` to continue an interrupted render. `WORKERS=4` sets
   the number of Chrome processes. `SUB=2` averages sub-frames, for
   smoother motion blur.
+- **Burn in captions (step 6b)** draws each cue from `config.captions`
+  as a transparent image in Chrome (brand font, embedded, so no requests).
+  FFmpeg then lays the images over the final video with short fades
+  and re-encodes it at the same settings. All captions sit in one fixed
+  band at the bottom (`config.burnedCaptions`), below all on-screen text.
+  The site serves these captioned cuts, while the clean
+  `output/promo-*.mp4` files stay as masters.
 - **One scene:** `npm run scene -- <scene-id>` renders a single scene to
   `output/scene-*.mp4`.
 

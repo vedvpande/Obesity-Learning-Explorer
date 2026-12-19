@@ -12,6 +12,7 @@
 // recorded in output/network-<fmt>.json.
 import {
   mkdir,
+  readFile,
   rename,
   stat,
   writeFile,
@@ -232,6 +233,116 @@ async function buildSoundtrack() {
   return out
 }
 
+async function burnCaptions(fmt) {
+  requireTool('ffmpeg')
+  const { width, height } = CONFIG.video.formats[fmt]
+  const style = CONFIG.burnedCaptions[fmt]
+  const fade = CONFIG.burnedCaptions.fade
+  const sans = CONFIG.brand.fonts.sans
+  const src = join(AD_DIR, 'output', `promo-${fmt}.mp4`)
+  if (!existsSync(src))
+    throw new Error(`missing output/promo-${fmt}.mp4: render the video first`)
+  const dir = join(AD_DIR, 'frames', 'captions', fmt)
+  await rm(dir, { recursive: true, force: true })
+  await mkdir(dir, { recursive: true })
+
+  // 1. One transparent PNG per cue, drawn in Chrome with the brand font
+  //    (embedded as a data URL, so the page makes no requests at all).
+  const font = (await readFile(join(AD_DIR, sans.file))).toString('base64')
+  const browser = await launchChrome()
+  const blocked = []
+  try {
+    const page = await browser.newPage()
+    await guardNetwork(page, [], blocked)
+    await page.setViewport({ width, height, deviceScaleFactor: 1 })
+    for (const [i, cue] of CONFIG.captions.entries()) {
+      await page.setContent(
+        `<!doctype html><html><head><style>
+          @font-face { font-family: 'Captions'; src: url('data:font/woff2;base64,${font}') format('woff2'); font-weight: 100 900; }
+          html, body { margin: 0; width: ${width}px; height: ${height}px; background: transparent; }
+          .cap { position: absolute; left: 0; right: 0; bottom: ${style.bottomPx}px; text-align: center; }
+          .cap span { display: inline-block; max-width: ${Math.round(width * 0.86)}px;
+            font: 600 ${style.fontPx}px/1.3 'Captions', sans-serif; color: #fff;
+            background: rgba(8, 18, 30, 0.8); border-radius: ${Math.round(style.fontPx * 0.35)}px;
+            padding: ${Math.round(style.fontPx * 0.22)}px ${Math.round(style.fontPx * 0.6)}px; }
+        </style></head><body><div class="cap"><span></span></div></body></html>`,
+        { waitUntil: 'load' },
+      )
+      await page.$eval('.cap span', (el, t) => (el.textContent = t), cue.text)
+      await page.evaluate(() => document.fonts.ready)
+      const ok = await page.evaluate(() =>
+        document.fonts.check("600 20px 'Captions'"),
+      )
+      if (!ok) throw new Error('caption font did not load')
+      await page.screenshot({
+        path: join(dir, `cue-${String(i).padStart(2, '0')}.png`),
+        omitBackground: true,
+      })
+    }
+  } finally {
+    await browser.close()
+  }
+  if (blocked.length) throw new Error(`blocked requests: ${blocked.join(', ')}`)
+
+  // 2. Lay each PNG over its time range, with a short fade in and out.
+  const e = CONFIG.video.encode
+  const fps = CONFIG.video.fps
+  const args = ['-y', '-hide_banner', '-loglevel', 'error', '-stats', '-i', src]
+  const filters = []
+  let last = '0:v'
+  for (const [i, cue] of CONFIG.captions.entries()) {
+    args.push(
+      '-loop',
+      '1',
+      '-framerate',
+      String(fps),
+      '-t',
+      String(CONFIG.video.duration),
+      '-i',
+      join(dir, `cue-${String(i).padStart(2, '0')}.png`),
+    )
+    const k = i + 1
+    filters.push(
+      `[${k}:v]format=rgba,fade=t=in:st=${cue.start}:d=${fade}:alpha=1,fade=t=out:st=${(cue.end - fade).toFixed(3)}:d=${fade}:alpha=1[c${k}]`,
+      `[${last}][c${k}]overlay=0:0:enable='between(t,${cue.start},${cue.end})'[v${k}]`,
+    )
+    last = `v${k}`
+  }
+  filters.push(`[${last}]format=${e.pixFmt}[vout]`)
+  const out = join(AD_DIR, 'output', `promo-${fmt}-captioned.mp4`)
+  args.push(
+    '-filter_complex',
+    filters.join(';'),
+    '-map',
+    '[vout]',
+    '-map',
+    '0:a?',
+    '-frames:v',
+    String(fps * CONFIG.video.duration),
+    '-c:v',
+    e.codec,
+    '-preset',
+    e.preset,
+    '-crf',
+    String(e.crf),
+    '-pix_fmt',
+    e.pixFmt,
+    '-color_primaries',
+    'bt709',
+    '-color_trc',
+    'bt709',
+    '-colorspace',
+    'bt709',
+    '-c:a',
+    'copy',
+    '-movflags',
+    '+faststart',
+    out,
+  )
+  await run('ffmpeg', args)
+  console.log('wrote', out)
+}
+
 async function encode({ dir, fps, frames, out, withAudio }) {
   requireTool('ffmpeg')
   const e = CONFIG.video.encode
@@ -410,6 +521,12 @@ async function main() {
       ])
       console.log('wrote', jpg)
     }
+  } else if (cmd === 'burn') {
+    // promo-<fmt>-captioned.mp4: the final video with the captions drawn
+    // into the picture, so they show in any player (downloads, GitHub raw).
+    // Each cue is drawn by Chrome as a transparent full-frame PNG in the
+    // brand font, then laid over the video with FFmpeg's overlay filter.
+    for (const fmt of formats(opt('v', 'both'))) await burnCaptions(fmt)
   } else if (cmd === 'captions') {
     await mkdir(join(AD_DIR, 'output'), { recursive: true })
     const ts = (sec) => {
@@ -430,9 +547,10 @@ async function main() {
     // Copy the approved deliverables to the website (public/media).
     const dest = join(AD_DIR, '..', '..', 'public', 'media')
     await mkdir(dest, { recursive: true })
+    // The site gets the captioned cuts, under the plain names.
     for (const f of [
-      'promo-16x9.mp4',
-      'promo-9x16.mp4',
+      'promo-16x9-captioned.mp4',
+      'promo-9x16-captioned.mp4',
       'poster-16x9.jpg',
       'poster-9x16.jpg',
       'captions.vtt',
@@ -440,17 +558,18 @@ async function main() {
       const src = join(AD_DIR, 'output', f)
       if (!existsSync(src))
         throw new Error(
-          `missing output/${f}: run the render, posters and captions commands first`,
+          `missing output/${f}: run the render, burn, posters and captions commands first`,
         )
-      await copyFile(
-        src,
-        join(dest, f === 'captions.vtt' ? 'promo-captions.vtt' : f),
-      )
+      const name =
+        f === 'captions.vtt'
+          ? 'promo-captions.vtt'
+          : f.replace('-captioned', '')
+      await copyFile(src, join(dest, name))
       console.log('published', f)
     }
   } else {
     console.log(
-      'usage: node render.mjs stills|scene <id>|preview|video|posters|captions|publish [--v 16x9|9x16|both] [--resume]',
+      'usage: node render.mjs stills|scene <id>|preview|video|burn|posters|captions|publish [--v 16x9|9x16|both] [--resume]',
     )
     process.exitCode = 1
   }
