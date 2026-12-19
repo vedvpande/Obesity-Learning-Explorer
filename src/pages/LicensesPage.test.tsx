@@ -15,13 +15,13 @@ function renderPage() {
 test('renders the heading and the three credit sections', () => {
   renderPage()
   expect(
-    screen.getByRole('heading', { level: 1, name: 'Licences and credits' }),
+    screen.getByRole('heading', { level: 1, name: 'Licenses and credits' }),
   ).toBeInTheDocument()
   for (const name of ['Data', 'Fonts', 'The video tour'])
     expect(screen.getByRole('heading', { name })).toBeInTheDocument()
 })
 
-test('credits the data source with its licence', () => {
+test('credits the data source with its license', () => {
   renderPage()
   expect(
     screen.getByText(
@@ -31,7 +31,7 @@ test('credits the data source with its licence', () => {
     ),
   ).toBeInTheDocument()
   expect(
-    screen.getByRole('link', { name: 'Creative Commons BY 4.0 licence' }),
+    screen.getByRole('link', { name: 'Creative Commons BY 4.0 license' }),
   ).toHaveAttribute('href', 'https://creativecommons.org/licenses/by/4.0/')
 })
 
@@ -67,9 +67,9 @@ test('is reachable at /licenses and linked from the footer', () => {
     </MemoryRouter>,
   )
   expect(
-    screen.getByRole('heading', { level: 1, name: 'Licences and credits' }),
+    screen.getByRole('heading', { level: 1, name: 'Licenses and credits' }),
   ).toBeInTheDocument()
   expect(
-    screen.getByRole('link', { name: 'Licences and credits' }),
+    screen.getByRole('link', { name: 'Licenses and credits' }),
   ).toHaveAttribute('href', '/licenses')
 })

@@ -147,7 +147,7 @@ function SiteFooter() {
               </li>
               <li>
                 <Link to="/licenses" className={link}>
-                  Licences and credits
+                  Licenses and credits
                 </Link>
               </li>
             </ul>
