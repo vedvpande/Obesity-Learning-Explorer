@@ -84,7 +84,7 @@ Notes on the steps:
 Tracked:
 
 - the code
-- the fonts and their licences
+- the fonts and their licenses
 - the captured screens
 - the final deliverables: `output/promo-*.mp4`, `output/poster-*.jpg`
   and `output/captions.vtt`
