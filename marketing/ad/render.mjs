@@ -10,7 +10,15 @@
 // F-fps render shows t = i / F (with SUB, the average of SUB sub-frames
 // spread across the frame interval). External requests are blocked and
 // recorded in output/network-<fmt>.json.
-import { mkdir, rename, stat, writeFile, readdir, rm } from 'node:fs/promises'
+import {
+  mkdir,
+  rename,
+  stat,
+  writeFile,
+  readdir,
+  rm,
+  copyFile,
+} from 'node:fs/promises'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { spawn } from 'node:child_process'
@@ -376,9 +384,73 @@ async function main() {
         withAudio: true,
       })
     }
+  } else if (cmd === 'posters') {
+    // poster-<fmt>.jpg: the hook still at config.poster.at, as JPEG.
+    await mkdir(join(AD_DIR, 'output'), { recursive: true })
+    for (const fmt of formats(opt('v', 'both'))) {
+      await stills(fmt, [CONFIG.poster.at])
+      const png = join(
+        AD_DIR,
+        'output',
+        'stills',
+        `${fmt}_t${CONFIG.poster.at.toFixed(2)}.png`,
+      )
+      const jpg = join(AD_DIR, 'output', `poster-${fmt}.jpg`)
+      requireTool('ffmpeg')
+      await run('ffmpeg', [
+        '-y',
+        '-hide_banner',
+        '-loglevel',
+        'error',
+        '-i',
+        png,
+        '-q:v',
+        String(CONFIG.poster.quality),
+        jpg,
+      ])
+      console.log('wrote', jpg)
+    }
+  } else if (cmd === 'captions') {
+    await mkdir(join(AD_DIR, 'output'), { recursive: true })
+    const ts = (sec) => {
+      const ms = Math.round(sec * 1000)
+      const pad = (n, w = 2) => String(n).padStart(w, '0')
+      return `${pad(Math.floor(ms / 3600000))}:${pad(Math.floor(ms / 60000) % 60)}:${pad(Math.floor(ms / 1000) % 60)}.${pad(ms % 1000, 3)}`
+    }
+    const body = CONFIG.captions
+      .map((c, i) => `${i + 1}\n${ts(c.start)} --> ${ts(c.end)}\n${c.text}\n`)
+      .join('\n')
+    const file = join(AD_DIR, 'output', 'captions.vtt')
+    await writeFile(
+      file,
+      `WEBVTT\n\nNOTE No narration. Captions describe the music and sound effects.\n\n${body}`,
+    )
+    console.log('wrote', file)
+  } else if (cmd === 'publish') {
+    // Copy the approved deliverables to the website (public/media).
+    const dest = join(AD_DIR, '..', '..', 'public', 'media')
+    await mkdir(dest, { recursive: true })
+    for (const f of [
+      'promo-16x9.mp4',
+      'promo-9x16.mp4',
+      'poster-16x9.jpg',
+      'poster-9x16.jpg',
+      'captions.vtt',
+    ]) {
+      const src = join(AD_DIR, 'output', f)
+      if (!existsSync(src))
+        throw new Error(
+          `missing output/${f}: run the render, posters and captions commands first`,
+        )
+      await copyFile(
+        src,
+        join(dest, f === 'captions.vtt' ? 'promo-captions.vtt' : f),
+      )
+      console.log('published', f)
+    }
   } else {
     console.log(
-      'usage: node render.mjs stills|scene <id>|preview|video [--v 16x9|9x16|both] [--resume]',
+      'usage: node render.mjs stills|scene <id>|preview|video|posters|captions|publish [--v 16x9|9x16|both] [--resume]',
     )
     process.exitCode = 1
   }

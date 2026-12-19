@@ -8,6 +8,7 @@ import AboutPage from './pages/AboutPage.tsx'
 import ExplorePage from './pages/ExplorePage.tsx'
 import LandingPage from './pages/LandingPage.tsx'
 import LearnPage from './pages/LearnPage.tsx'
+import LicensesPage from './pages/LicensesPage.tsx'
 import LoginPage from './pages/LoginPage.tsx'
 import MyReportPage from './pages/MyReportPage.tsx'
 import NotFoundPage from './pages/NotFoundPage.tsx'
@@ -26,6 +27,7 @@ function App() {
           <Route path="/rankings" element={<RankingsPage />} />
           <Route path="/learn" element={<LearnPage />} />
           <Route path="/about" element={<AboutPage />} />
+          <Route path="/licenses" element={<LicensesPage />} />
           <Route path="/premium" element={<PremiumPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
