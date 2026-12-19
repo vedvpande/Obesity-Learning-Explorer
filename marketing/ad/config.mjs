@@ -276,6 +276,16 @@ export const CONFIG = {
   // Website poster: a still from the hook, once the citation chips are in.
   poster: { at: 3.4, quality: 3 }, // ffmpeg -q:v (2-31, lower = better)
 
+  // Burned-in captions (node render.mjs burn). One fixed band at the bottom
+  // of each cut, below all on-screen text: nothing in the 16x9 cut goes
+  // lower than the CTA disclaimer (91.4% of the height), and nothing in the
+  // 9x16 cut lower than 82%. Sizes in pixels at full resolution.
+  burnedCaptions: {
+    '16x9': { fontPx: 34, bottomPx: 22 },
+    '9x16': { fontPx: 44, bottomPx: 150 },
+    fade: 0.12,
+  },
+
   // No narration, so captions describe the sound (WebVTT, seconds).
   captions: [
     { start: 0, end: 2.4, text: '[Soft piano music]' },

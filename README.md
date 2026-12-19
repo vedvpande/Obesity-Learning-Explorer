@@ -36,6 +36,17 @@ Taken from the production site.
 
 <!-- TODO: add a phone-sized screenshot (headless Chrome could not render below about 500px wide) and one of My Report. -->
 
+## Promo video
+
+A 30-second tour of the site in two cuts. It has original music, captions built into the picture (so they show in any player), and no narration. It is also on the home page, in "See it in action".
+
+| Widescreen (16:9), 1920×1080 | Vertical (9:16), 1080×1920 |
+| --- | --- |
+| <a href="https://obesity-explorer-ved.netlify.app/media/promo-16x9.mp4"><img src="public/media/poster-16x9.jpg" alt="Widescreen promo video poster: play the video" width="480"></a> | <a href="https://obesity-explorer-ved.netlify.app/media/promo-9x16.mp4"><img src="public/media/poster-9x16.jpg" alt="Vertical promo video poster: play the video" width="152"></a> |
+| [▶ Play](https://obesity-explorer-ved.netlify.app/media/promo-16x9.mp4) · [File on GitHub](public/media/promo-16x9.mp4) | [▶ Play](https://obesity-explorer-ved.netlify.app/media/promo-9x16.mp4) · [File on GitHub](public/media/promo-9x16.mp4) |
+
+Captions: [`promo-captions.vtt`](public/media/promo-captions.vtt). The pipeline that builds the videos is in [`marketing/ad/`](marketing/ad/README.md), and its credits are in [`marketing/ad/LICENSES.md`](marketing/ad/LICENSES.md).
+
 ## Production URL
 
 **https://obesity-explorer-ved.netlify.app**

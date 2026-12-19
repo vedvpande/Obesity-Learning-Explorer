@@ -180,8 +180,8 @@ function SeeItInAction() {
         </h2>
         <p className="mt-4 text-lg leading-8 text-ink-2">
           In 30 seconds: look up a country, copy a ready-made citation, compare
-          two countries and rank them all. Captions are on, and there is no
-          narration.
+          two countries and rank them all. Watch it widescreen or vertical.
+          Captions are built into the picture, and there is no narration.
         </p>
       </div>
       <div className="mt-10">
