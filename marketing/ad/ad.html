@@ -1,0 +1,1044 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Obesity Learning Explorer — promo scene engine</title>
+    <!--
+  Deterministic scene engine. window.render(t) draws the complete frame for
+  any exact time t (seconds); nothing depends on the wall clock.
+  Preview:  ad.html?t=12.5            landscape still
+            ad.html?t=12.5&v=9x16     vertical still
+            ad.html?play              loop playback (preview only)
+  render.mjs loads ad.html?render&v=..., awaits window.__ready, then calls
+  window.render(t) per frame. Local assets only.
+-->
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #0b0f14;
+        overflow: hidden;
+      }
+      #stage {
+        position: absolute;
+        left: 0;
+        top: 0;
+        overflow: hidden;
+        transform-origin: 0 0;
+      }
+      .layer,
+      .scene {
+        position: absolute;
+        inset: 0;
+      }
+      .abs {
+        position: absolute;
+      }
+      .serif {
+        font-family: var(--serif);
+        font-optical-sizing: auto;
+      }
+      .sans {
+        font-family: var(--sans);
+      }
+      .card {
+        position: absolute;
+        border-radius: 18px;
+        overflow: hidden;
+        background: #fff;
+        box-shadow:
+          0 2px 6px rgba(16, 36, 58, 0.08),
+          0 30px 80px -20px rgba(16, 36, 58, 0.35),
+          0 0 0 1px rgba(16, 36, 58, 0.08);
+      }
+      .bar {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 0;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 0 20px;
+        box-sizing: border-box;
+        background: #f1f3ef;
+        border-bottom: 1px solid #dfe5e2;
+      }
+      .dot {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: #c9d0cc;
+      }
+      .urlpill {
+        margin-left: 18px;
+        flex: 1;
+        max-width: 60%;
+        height: 28px;
+        border-radius: 14px;
+        background: #fff;
+        border: 1px solid #dfe5e2;
+        display: flex;
+        align-items: center;
+        padding: 0 14px;
+        font: 500 15px var(--sans);
+        color: #526174;
+      }
+      .viewport {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        overflow: hidden;
+      }
+      .viewport img {
+        position: absolute;
+        display: block;
+      }
+      .chip {
+        display: inline-flex;
+        align-items: center;
+        padding: 0.28em 0.7em;
+        border-radius: 999px;
+        white-space: nowrap;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="stage"></div>
+    <script type="module">
+      import { CONFIG } from './config.mjs'
+
+      const params = new URLSearchParams(location.search)
+      const FMT = params.get('v') === '9x16' ? '9x16' : '16x9'
+      const { width: W, height: H } = CONFIG.video.formats[FMT]
+      const B = CONFIG.brand
+      const L = CONFIG.layout[FMT]
+      const SAFE = CONFIG.video.safeArea[FMT]
+      const isV = FMT === '9x16'
+      const scene = Object.fromEntries(CONFIG.scenes.map((s) => [s.id, s]))
+
+      // ---------- maths ----------
+      const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x))
+      const lerp = (a, b, k) => a + (b - a) * k
+      const easeOut = (k) => 1 - Math.pow(1 - k, 3)
+      const easeInOut = (k) =>
+        k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2
+      const prog = (t, a, b) => clamp((t - a) / (b - a)) // 0..1 over [a,b]
+      const inOut = (t, a, b) => easeOut(prog(t, a, b))
+      // Seeded PRNG (mulberry32): the only randomness in the engine.
+      function rng(seed) {
+        return () => {
+          seed |= 0
+          seed = (seed + 0x6d2b79f5) | 0
+          let r = Math.imul(seed ^ (seed >>> 15), 1 | seed)
+          r = (r + Math.imul(r ^ (r >>> 7), 61 | r)) ^ r
+          return ((r ^ (r >>> 14)) >>> 0) / 4294967296
+        }
+      }
+
+      // Scene opacity: crossfade centred on each boundary.
+      const F = CONFIG.anim.sceneFade
+      function sceneAlpha(s, t) {
+        const first = s.start === 0,
+          last = s.end === CONFIG.video.duration
+        const a = first
+          ? 1
+          : easeInOut(prog(t, s.start - F / 2, s.start + F / 2))
+        const b = last
+          ? 1
+          : 1 - easeInOut(prog(t, s.end - F / 2, s.end + F / 2))
+        return a * b
+      }
+      // Fade + rise for an element appearing at time a.
+      function appear(node, t, a, dur = 0.55, rise = CONFIG.anim.rise) {
+        const k = inOut(t, a, a + dur)
+        node.style.opacity = k
+        node.style.translate = `0 ${(1 - k) * rise}px`
+        return k
+      }
+
+      // ---------- DOM helpers ----------
+      const stage = document.getElementById('stage')
+      stage.style.width = W + 'px'
+      stage.style.height = H + 'px'
+      stage.style.setProperty(
+        '--serif',
+        `'${B.fonts.serif.family}', Georgia, serif`,
+      )
+      stage.style.setProperty(
+        '--sans',
+        `'${B.fonts.sans.family}', system-ui, sans-serif`,
+      )
+      function el(tag, parent, css = {}, cls = '') {
+        const n = document.createElement(tag)
+        if (cls) n.className = cls
+        Object.assign(n.style, css)
+        parent.appendChild(n)
+        return n
+      }
+      function text(parent, str, css, cls = 'abs') {
+        const n = el('div', parent, css, cls)
+        n.textContent = str
+        return n
+      }
+      const SVGNS = 'http://www.w3.org/2000/svg'
+      function svg(parent, viewBox, css) {
+        const s = document.createElementNS(SVGNS, 'svg')
+        s.setAttribute('viewBox', viewBox)
+        Object.assign(s.style, css)
+        parent.appendChild(s)
+        return s
+      }
+      function sv(parent, tag, attrs) {
+        const n = document.createElementNS(SVGNS, tag)
+        for (const k in attrs) n.setAttribute(k, attrs[k])
+        parent.appendChild(n)
+        return n
+      }
+
+      // The brand mark (same drawing as public/favicon.svg), with animatable parts.
+      function brandMark(parent, size, css) {
+        const s = svg(parent, '0 0 32 32', {
+          width: size + 'px',
+          height: size + 'px',
+          overflow: 'visible',
+          ...css,
+        })
+        const tile = sv(s, 'rect', {
+          width: 32,
+          height: 32,
+          rx: 6,
+          fill: B.navy,
+        })
+        const base = sv(s, 'path', {
+          d: 'M7 23.5h18',
+          stroke: '#52617A',
+          'stroke-width': 1.5,
+          'stroke-linecap': 'round',
+        })
+        const slope = sv(s, 'path', {
+          d: 'M8 20l16-9',
+          stroke: '#fff',
+          'stroke-width': 2.25,
+          'stroke-linecap': 'round',
+          'stroke-dasharray': 18.4,
+          'stroke-dashoffset': 0,
+        })
+        const d1 = sv(s, 'circle', { cx: 8, cy: 20, r: 2.25, fill: '#fff' })
+        const d2 = sv(s, 'circle', { cx: 24, cy: 11, r: 2.75, fill: B.gold })
+        return { s, tile, base, slope, d1, d2 }
+      }
+      function drawMark(m, k) {
+        // k: 0..1 draw progress
+        m.d1.setAttribute('r', 2.25 * easeOut(clamp(k * 4)))
+        m.slope.setAttribute(
+          'stroke-dashoffset',
+          18.4 * (1 - easeInOut(clamp((k - 0.15) / 0.65))),
+        )
+        const e = clamp((k - 0.75) / 0.25)
+        m.d2.setAttribute(
+          'r',
+          2.75 * (e < 1 ? easeOut(e) * (1 + 0.25 * Math.sin(e * Math.PI)) : 1),
+        )
+      }
+
+      // ---------- assets ----------
+      const images = {}
+      const SCREENS = {}
+      async function loadAssets() {
+        for (const f of Object.values(B.fonts)) {
+          const face = new FontFace(f.family, `url(${f.file})`, {
+            weight: '100 900',
+          })
+          await face.load()
+          document.fonts.add(face)
+        }
+        // Screens come from capture.mjs's manifest; crops from config.
+        const manifest = await (await fetch(CONFIG.screens.manifest)).json()
+        const captured = manifest.screens[CONFIG.screens.variant[FMT]]
+        for (const [key, item] of Object.entries(CONFIG.screens.items)) {
+          const cap = captured[key]
+          if (!cap)
+            throw new Error(
+              `screen "${key}" missing from manifest: run capture.mjs`,
+            )
+          SCREENS[key] = {
+            file: cap.file,
+            fileCopied: cap.fileCopied ?? null,
+            marks: cap.marks ?? {},
+            crop: item.crop[FMT],
+          }
+        }
+        const files = new Set()
+        for (const sc of Object.values(SCREENS)) {
+          files.add(sc.file)
+          if (sc.fileCopied) files.add(sc.fileCopied)
+        }
+        await Promise.all(
+          [...files].map(async (f) => {
+            const img = new Image()
+            img.src = f
+            await img.decode()
+            images[f] = img
+          }),
+        )
+        await document.fonts.ready
+      }
+
+      // A browser-framed, cropped view of a real product screenshot.
+      function screenCard(parent, key, box, { altFile } = {}) {
+        const def = SCREENS[key]
+        const img = images[def.file]
+        const [cx, cy, cw, ch] = def.crop
+        const barH = Math.round(box.w * 0.045)
+        const cropW = cw * img.naturalWidth,
+          cropH = ch * img.naturalHeight
+        let vw = box.w,
+          scale = vw / cropW,
+          vh = cropH * scale
+        const maxVH = box.h - barH
+        if (vh > maxVH) {
+          scale = maxVH / cropH
+          vh = maxVH
+          vw = cropW * scale
+        }
+        const card = el(
+          'div',
+          parent,
+          {
+            left: box.x + (box.w - vw) / 2 + 'px',
+            top: box.y + (box.h - vh - barH) / 2 + 'px',
+            width: vw + 'px',
+            height: vh + barH + 'px',
+          },
+          'card',
+        )
+        const bar = el('div', card, { height: barH + 'px' }, 'bar')
+        for (let i = 0; i < 3; i++) el('div', bar, {}, 'dot')
+        const url = el('div', bar, {}, 'urlpill')
+        url.textContent = CONFIG.product.url
+        const vp = el(
+          'div',
+          card,
+          { top: barH + 'px', height: vh + 'px' },
+          'viewport',
+        )
+        const place = (file) => {
+          const im = el('img', vp, {
+            width: img.naturalWidth * scale + 'px',
+            left: -cx * img.naturalWidth * scale + 'px',
+            top: -cy * img.naturalHeight * scale + 'px',
+          })
+          im.src = file
+          im.alt = ''
+          return im
+        }
+        const base = place(def.file)
+        const alt = altFile ? place(altFile) : null
+        if (alt) alt.style.opacity = 0
+        // Map a mark rect (fractions of the whole capture) to card-local px.
+        const mark = ([x, y, w, h]) => ({
+          x: ((x - cx) / cw) * vw,
+          y: barH + ((y - cy) / ch) * vh,
+          w: (w / cw) * vw,
+          h: (h / ch) * vh,
+        })
+        return { card, vp, base, alt, vw, vh, barH, mark, img, scale, def }
+      }
+
+      // ---------- build ----------
+      const bg = el('div', stage, { background: B.page }, 'layer')
+      const glow = el(
+        'div',
+        stage,
+        {
+          background: `radial-gradient(ellipse 70% 60% at 70% 35%, ${B.accent}14, transparent 70%), radial-gradient(ellipse 60% 50% at 15% 85%, ${B.gold}12, transparent 70%)`,
+        },
+        'layer',
+      )
+      const navyBg = el(
+        'div',
+        stage,
+        {
+          background: `radial-gradient(ellipse 80% 70% at 50% 40%, #17314D, ${B.navy} 70%)`,
+          opacity: 0,
+        },
+        'layer',
+      )
+
+      const S = {} // per-scene node refs
+
+      function buildHook() {
+        const lay = L.hook,
+          root = el('div', stage, {}, 'scene')
+        const head = text(root, scene.hook.headline, {
+          left: '0',
+          right: '0',
+          top: lay.headlineY + 'px',
+          textAlign: 'center',
+          padding: `0 ${W * 0.08}px`,
+          font: `600 ${lay.headlineSize}px/1.15 var(--serif)`,
+          color: B.ink,
+          letterSpacing: '-0.01em',
+        })
+        const num = text(root, scene.hook.number, {
+          left: '0',
+          right: '0',
+          top: lay.numberY - lay.numberSize * 0.62 + 'px',
+          textAlign: 'center',
+          font: `600 ${lay.numberSize}px/1 var(--serif)`,
+          color: B.ink,
+          letterSpacing: '-0.03em',
+          fontVariantNumeric: 'tabular-nums',
+        })
+        // Questions orbit the number; positions differ per aspect.
+        const qPos = isV
+          ? [
+              [0.2, lay.numberY - 300],
+              [0.78, lay.numberY - 250],
+              [0.5, lay.numberY + 200],
+            ]
+          : [
+              [0.2, lay.numberY - 150],
+              [0.8, lay.numberY - 170],
+              [0.79, lay.numberY + 110],
+            ]
+        const qs = scene.hook.questions.map((q, i) =>
+          text(root, q, {
+            left: qPos[i][0] * W + 'px',
+            top: qPos[i][1] + 'px',
+            translate: '-50% 0',
+            font: `italic 500 ${lay.tagSize * 1.25}px var(--serif)`,
+            color: B.ink3,
+          }),
+        )
+        const rule = el(
+          'div',
+          root,
+          {
+            left: '50%',
+            top: lay.tagY - 34 + 'px',
+            height: '3px',
+            background: B.gold,
+            translate: '-50% 0',
+            borderRadius: '2px',
+          },
+          'abs',
+        )
+        const row = el(
+          'div',
+          root,
+          {
+            left: W * 0.06 + 'px',
+            right: W * 0.06 + 'px',
+            top: lay.tagY + 'px',
+            display: 'flex',
+            flexWrap: 'wrap',
+            justifyContent: 'center',
+            gap: '14px 18px',
+          },
+          'abs',
+        )
+        const tags = scene.hook.tags.map((tg, i) => {
+          const c = el(
+            'div',
+            row,
+            {
+              font: `600 ${lay.tagSize}px var(--sans)`,
+              color: i === 2 ? B.accent : B.ink,
+              background: i === 2 ? B.accentSoft : B.surface,
+              border: `1.5px solid ${i === 2 ? B.accent + '55' : B.line}`,
+            },
+            'chip',
+          )
+          c.textContent = tg
+          return c
+        })
+        S.hook = { root, head, num, qs, rule, row, tags }
+      }
+
+      function buildPromise() {
+        const lay = L.promise,
+          root = el('div', stage, {}, 'scene')
+        const sheets = [0, 1, 2].map((i) => {
+          const w = isV ? 560 : 520,
+            h = w * 1.3
+          const sh = el(
+            'div',
+            root,
+            {
+              left: W / 2 - w / 2 + (i - 1) * 46 + 'px',
+              top: H / 2 - h / 2 + (i - 1) * -22 + 'px',
+              width: w + 'px',
+              height: h + 'px',
+              background: B.surface,
+              borderRadius: '10px',
+              boxShadow:
+                '0 20px 50px -18px rgba(16,36,58,.3), 0 0 0 1px rgba(16,36,58,.08)',
+              rotate: (i - 1) * 3 + 'deg',
+            },
+            'abs',
+          )
+          // Abstract text lines: a dense report, deliberately unreadable.
+          const r = rng(CONFIG.video.seed + i)
+          for (let j = 0; j < 16; j++)
+            el(
+              'div',
+              sh,
+              {
+                left: '44px',
+                top: 60 + j * 38 + 'px',
+                height: '10px',
+                width: 40 + r() * 50 + '%',
+                background: j % 5 === 0 ? '#C9D0CC' : '#E3E7E4',
+                borderRadius: '5px',
+              },
+              'abs',
+            )
+          return sh
+        })
+        const markWrap = el(
+          'div',
+          root,
+          {
+            left: W / 2 - lay.markSize / 2 + 'px',
+            top: lay.markY - lay.markSize / 2 + 'px',
+          },
+          'abs',
+        )
+        const mark = brandMark(markWrap, lay.markSize, {
+          filter: 'drop-shadow(0 18px 30px rgba(16,36,58,.25))',
+        })
+        const word = text(root, CONFIG.product.name, {
+          left: '0',
+          right: '0',
+          top: lay.wordY - lay.wordSize * 0.6 + 'px',
+          textAlign: 'center',
+          font: `600 ${lay.wordSize}px/1.1 var(--serif)`,
+          color: B.ink,
+          letterSpacing: '-0.015em',
+          padding: `0 ${W * 0.06}px`,
+        })
+        const stats = el(
+          'div',
+          root,
+          {
+            left: '0',
+            right: '0',
+            top: lay.statY + 'px',
+            display: 'flex',
+            justifyContent: 'center',
+            gap: isV ? '48px' : '80px',
+            flexWrap: 'wrap',
+          },
+          'abs',
+        )
+        const statNodes = scene.promise.stats.map((st) => {
+          const box = el('div', stats, { textAlign: 'center' })
+          const v = el('div', box, {
+            font: `600 ${lay.statSize}px/1 var(--serif)`,
+            color: B.accent,
+            fontVariantNumeric: 'tabular-nums',
+          })
+          const lab = el('div', box, {
+            font: `600 ${lay.statSize * 0.38}px var(--sans)`,
+            color: B.ink2,
+            letterSpacing: '0.12em',
+            textTransform: 'uppercase',
+            marginTop: '14px',
+          })
+          lab.textContent = st.label
+          return { box, v, st }
+        })
+        S.promise = { root, sheets, markWrap, mark, word, statNodes }
+      }
+
+      // Shared layout for the four product-screen scenes.
+      function headlineBlock(root, str) {
+        const lay = L.screenScene
+        const n = text(root, str, {
+          left: lay.textX + 'px',
+          width: lay.textW + 'px',
+          top: lay.textY + 'px',
+          translate: isV ? '0 0' : '0 -50%',
+          font: `600 ${lay.textSize}px/1.1 var(--serif)`,
+          color: B.ink,
+          whiteSpace: 'pre-line',
+          letterSpacing: '-0.015em',
+        })
+        const rule = el(
+          'div',
+          root,
+          {
+            left: lay.textX + 'px',
+            top: (isV ? lay.textY - 30 : lay.textY - lay.textSize * 1.3) + 'px',
+            width: '64px',
+            height: '4px',
+            background: B.gold,
+            borderRadius: '2px',
+          },
+          'abs',
+        )
+        return { n, rule }
+      }
+      const screenBox = () => {
+        const l = L.screenScene
+        return { x: l.screenX, y: l.screenY, w: l.screenW, h: l.screenH }
+      }
+
+      function buildExplore() {
+        const root = el('div', stage, {}, 'scene')
+        const h = headlineBlock(root, scene.explore.headline)
+        const sc = screenCard(root, 'exploreFact', screenBox(), {
+          altFile: SCREENS.exploreFact.fileCopied,
+        })
+        const target = sc.mark(SCREENS.exploreFact.marks.copy)
+        const cursor = svg(sc.card, '0 0 24 24', {
+          position: 'absolute',
+          width: '40px',
+          height: '40px',
+          filter: 'drop-shadow(0 3px 4px rgba(0,0,0,.3))',
+        })
+        sv(cursor, 'path', {
+          d: 'M4 2l15 11-6.5 1.2L16 21l-3 1.3-3.4-6.9L4 20z',
+          fill: '#111',
+          stroke: '#fff',
+          'stroke-width': 1.4,
+          'stroke-linejoin': 'round',
+        })
+        const ring = el(
+          'div',
+          sc.card,
+          {
+            width: '60px',
+            height: '60px',
+            borderRadius: '50%',
+            border: `3px solid ${B.accent}`,
+            translate: '-50% -50%',
+          },
+          'abs',
+        )
+        S.explore = { root, h, sc, target, cursor, ring }
+      }
+
+      function buildTrust() {
+        const root = el('div', stage, {}, 'scene')
+        const h = headlineBlock(root, scene.trust.headline)
+        const sc = screenCard(root, 'exploreFact', screenBox(), {
+          altFile: SCREENS.exploreFact.fileCopied,
+        })
+        if (sc.alt) sc.alt.style.opacity = 1 // the "Copied" state carries on from scene 3
+        const hls = scene.trust.highlights.map((k) => {
+          const r = sc.mark(SCREENS.exploreFact.marks[k])
+          return el(
+            'div',
+            sc.card,
+            {
+              left: r.x + 'px',
+              top: r.y + 'px',
+              width: r.w + 'px',
+              height: r.h + 'px',
+              borderRadius: '8px',
+              border: `3px solid ${B.accentOnNavy}`,
+              background: B.accentOnNavy + '22',
+              boxSizing: 'border-box',
+            },
+            'abs',
+          )
+        })
+        S.trust = { root, h, sc, hls }
+      }
+
+      function buildCompare() {
+        const root = el('div', stage, {}, 'scene')
+        const h = headlineBlock(root, scene.compare.headline)
+        const sc = screenCard(root, 'compareChart', screenBox())
+        const pl = SCREENS.compareChart.marks.plot
+        const p = sc.mark(pl)
+        // Cover the plot with its own background colour, then slide the cover away:
+        // the real chart is revealed, not redrawn.
+        const cv = document.createElement('canvas')
+        cv.width = 1
+        cv.height = 1
+        const ctx = cv.getContext('2d')
+        // sample the card's own background in its right-hand padding, beside the plot
+        ctx.drawImage(
+          sc.img,
+          sc.img.naturalWidth * 0.985,
+          (pl[1] + pl[3] * 0.5) * sc.img.naturalHeight,
+          1,
+          1,
+          0,
+          0,
+          1,
+          1,
+        )
+        const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data
+        const cover = el(
+          'div',
+          sc.card,
+          {
+            left: p.x + 'px',
+            top: p.y + 'px',
+            height: p.h + 'px',
+            background: `rgb(${r},${g},${b})`,
+          },
+          'abs',
+        )
+        S.compare = { root, h, sc, p, cover }
+      }
+
+      function buildBreadth() {
+        const root = el('div', stage, {}, 'scene')
+        const h = headlineBlock(root, scene.breadth.headline)
+        const box = screenBox()
+        const a = screenCard(root, 'rankingsA', box)
+        const b = screenCard(root, 'rankingsB', box)
+        const learnBox = isV
+          ? {
+              ...box,
+              x: box.x + 60,
+              y: box.y + 140,
+              w: box.w - 60,
+              h: box.h - 140,
+            }
+          : {
+              ...box,
+              x: box.x + 160,
+              y: box.y + 120,
+              w: box.w - 160,
+              h: box.h - 120,
+            }
+        const learn = screenCard(root, 'learn', learnBox)
+        S.breadth = { root, h, a, b, learn }
+      }
+
+      function buildCta() {
+        const lay = L.cta,
+          root = el('div', stage, {}, 'scene')
+        const markWrap = el(
+          'div',
+          root,
+          {
+            left: W / 2 - lay.markSize / 2 + 'px',
+            top: lay.markY - lay.markSize / 2 + 'px',
+          },
+          'abs',
+        )
+        const mark = brandMark(markWrap, lay.markSize, {})
+        mark.tile.setAttribute('fill', '#1B3653')
+        const word = text(root, CONFIG.product.name, {
+          left: '0',
+          right: '0',
+          top: lay.wordY - lay.wordSize * 0.6 + 'px',
+          textAlign: 'center',
+          font: `600 ${lay.wordSize}px/1.1 var(--serif)`,
+          color: B.navyInk,
+          letterSpacing: '-0.015em',
+          padding: `0 ${W * 0.06}px`,
+        })
+        const eyebrow = text(root, CONFIG.product.cta, {
+          left: '0',
+          right: '0',
+          top: lay.eyebrowY + 'px',
+          textAlign: 'center',
+          font: `600 ${lay.eyebrowSize}px var(--sans)`,
+          color: B.goldOnNavy,
+          letterSpacing: '0.16em',
+          textTransform: 'uppercase',
+        })
+        const pillWrap = el(
+          'div',
+          root,
+          {
+            left: '0',
+            right: '0',
+            top: lay.pillY + 'px',
+            display: 'flex',
+            justifyContent: 'center',
+          },
+          'abs',
+        )
+        const pill = el('div', pillWrap, {
+          font: `600 ${lay.pillSize}px var(--sans)`,
+          color: B.navy,
+          background: B.accentOnNavy,
+          padding: '.55em 1.2em',
+          borderRadius: '999px',
+          letterSpacing: '-0.005em',
+          boxShadow: `0 0 0 10px ${B.accentOnNavy}1f`,
+        })
+        pill.textContent = CONFIG.product.url
+        const sub = text(root, CONFIG.product.ctaSub, {
+          left: '0',
+          right: '0',
+          top: lay.subY + 'px',
+          textAlign: 'center',
+          font: `500 ${lay.subSize}px var(--sans)`,
+          color: B.navyMuted,
+        })
+        const disc = text(root, CONFIG.product.disclaimer, {
+          left: '0',
+          right: '0',
+          top: lay.discY + 'px',
+          textAlign: 'center',
+          font: `500 ${lay.discSize}px var(--sans)`,
+          color: B.navyMuted,
+          opacity: 0.85,
+        })
+        S.cta = { root, markWrap, mark, word, eyebrow, pill, sub, disc }
+      }
+
+      // Static seeded grain: dithers gradients so H.264 does not band them.
+      function buildGrain() {
+        const c = el(
+          'canvas',
+          stage,
+          {
+            mixBlendMode: 'overlay',
+            opacity: 0.05,
+            width: W + 'px',
+            height: H + 'px',
+          },
+          'layer',
+        )
+        c.width = W / 2
+        c.height = H / 2
+        const g = c.getContext('2d'),
+          d = g.createImageData(c.width, c.height),
+          r = rng(CONFIG.video.seed)
+        for (let i = 0; i < d.data.length; i += 4) {
+          const v = r() * 255
+          d.data[i] = d.data[i + 1] = d.data[i + 2] = v
+          d.data[i + 3] = 255
+        }
+        g.putImageData(d, 0, 0)
+      }
+
+      // ---------- render(t) ----------
+      function camera(root, s, t, extra = 0) {
+        const k = prog(t, s.start, s.end)
+        root.style.scale = 1 + CONFIG.anim.cameraPush * easeInOut(k) + extra
+      }
+
+      function render(t) {
+        t = clamp(t, 0, CONFIG.video.duration)
+        navyBg.style.opacity = easeInOut(
+          prog(t, scene.cta.start - F / 2, scene.cta.start + F / 2),
+        )
+
+        // 1 · hook
+        {
+          const s = scene.hook,
+            n = S.hook,
+            a = sceneAlpha(s, t)
+          n.root.style.opacity = a
+          camera(n.root, s, t)
+          appear(n.head, t, 0.25, 0.6)
+          const nk = inOut(t, -0.2, 0.6)
+          n.num.style.scale = lerp(0.97, 1, nk)
+          n.qs.forEach((q, i) => {
+            const k =
+              inOut(t, 0.8 + i * 0.4, 1.3 + i * 0.4) *
+              (1 - inOut(t, s.tagsAt - 0.15, s.tagsAt + 0.1))
+            q.style.opacity = k * 0.9
+            q.style.translate = `-50% ${(1 - k) * 14}px`
+          })
+          const rk = inOut(t, s.tagsAt - 0.1, s.tagsAt + 0.35)
+          n.rule.style.width = rk * (isV ? W * 0.5 : 700) + 'px'
+          n.rule.style.opacity = rk
+          n.tags.forEach((c, i) => {
+            const k = inOut(t, s.tagsAt + i * 0.09, s.tagsAt + 0.32 + i * 0.09)
+            c.style.opacity = k
+            c.style.translate = `0 ${(1 - k) * 22}px`
+            c.style.scale = lerp(0.92, 1, k)
+          })
+        }
+        // 2 · promise
+        {
+          const s = scene.promise,
+            n = S.promise,
+            a = sceneAlpha(s, t)
+          n.root.style.opacity = a
+          camera(n.root, s, t)
+          n.sheets.forEach((sh, i) => {
+            const k = easeInOut(
+              prog(t, s.start + 0.5 + i * 0.07, s.start + 1.25 + i * 0.07),
+            )
+            sh.style.translate = `${(i - 1) * 60 * k}px ${k * H * 1.1}px`
+            sh.style.opacity = 1 - k
+          })
+          drawMark(n.mark, prog(t, 4.7, 5.6))
+          n.markWrap.style.opacity = inOut(t, 4.55, 4.85)
+          n.markWrap.style.scale = lerp(0.85, 1, inOut(t, 4.55, 5.4))
+          appear(n.word, t, 5.3, 0.6)
+          n.statNodes.forEach(({ box, v, st }, i) => {
+            appear(box, t, 5.75 + i * 0.2, 0.55)
+            v.textContent = st.value
+              ? Math.round(st.value * easeOut(prog(t, 5.75, 6.6)))
+              : st.text
+          })
+        }
+        // 3 · explore
+        {
+          const s = scene.explore,
+            n = S.explore
+          // Scene 4 shows the same card, so this card stays opaque under it and
+          // only the headline and cursor fade out: no see-through dip at the cut.
+          const fadeIn = easeInOut(prog(t, s.start - F / 2, s.start + F / 2))
+          const out = 1 - easeInOut(prog(t, s.end - F / 2, s.end + F / 2))
+          n.root.style.opacity = t < s.end + F / 2 ? fadeIn : 0
+          camera(n.root, s, t)
+          appear(n.h.n, t, s.start + 0.1, 0.6)
+          n.h.n.style.opacity *= out
+          n.h.rule.style.opacity = inOut(t, s.start, s.start + 0.5) * out
+          appear(n.sc.card, t, s.start, 0.7, 40)
+          const tx = n.target.x + n.target.w * 0.5,
+            ty = n.target.y + n.target.h * 0.55
+          const mk = easeInOut(prog(t, s.start + 0.6, s.clickAt - 0.1))
+          const sx = n.sc.vw * 0.95,
+            sy = n.sc.vh + n.sc.barH + 60
+          // gentle arc toward the button
+          const cx = lerp(sx, tx, mk),
+            cy = lerp(sy, ty, mk) - Math.sin(mk * Math.PI) * 50
+          const press =
+            1 -
+            0.12 *
+              Math.sin(Math.PI * prog(t, s.clickAt - 0.06, s.clickAt + 0.1))
+          n.cursor.style.left = cx - 6 + 'px'
+          n.cursor.style.top = cy - 4 + 'px'
+          n.cursor.style.scale = press
+          n.cursor.style.opacity = inOut(t, s.start + 0.4, s.start + 0.8) * out
+          const rk = prog(t, s.clickAt, s.clickAt + 0.6)
+          n.ring.style.left = tx + 'px'
+          n.ring.style.top = ty + 'px'
+          n.ring.style.opacity = rk > 0 && rk < 1 ? 1 - rk : 0
+          n.ring.style.scale = lerp(0.4, 1.6, easeOut(rk))
+          if (n.sc.alt) n.sc.alt.style.opacity = t >= s.clickAt + 0.05 ? 1 : 0
+          // after the click, push in toward the citation
+          const src = SCREENS.exploreFact.marks.source,
+            zk = easeInOut(prog(t, s.clickAt + 0.3, s.end))
+          n.sc.card.style.transformOrigin = `${(src[0] + src[2] / 2) * 100}% ${(src[1] + src[3] / 2) * 100}%`
+          n.sc.card.style.scale = 1 + 0.06 * zk
+        }
+        // 4 · trust
+        {
+          const s = scene.trust,
+            n = S.trust,
+            a = sceneAlpha(s, t)
+          n.root.style.opacity = a
+          camera(n.root, s, t, CONFIG.anim.cameraPush) // continue scene 3's push
+          appear(n.h.n, t, s.start + 0.1, 0.6)
+          n.h.rule.style.opacity = inOut(t, s.start, s.start + 0.5)
+          // start exactly where scene 3's push-in ended, so the crossfade is seamless
+          const src = SCREENS.exploreFact.marks.source
+          n.sc.card.style.transformOrigin = `${(src[0] + src[2] / 2) * 100}% ${(src[1] + src[3] / 2) * 100}%`
+          n.sc.card.style.scale =
+            1.06 + 0.03 * easeInOut(prog(t, s.start, s.end))
+          n.hls.forEach((hl, i) => {
+            const a0 = s.highlightStart + i * s.highlightStep
+            const k =
+              inOut(t, a0, a0 + 0.35) *
+              (i < n.hls.length - 1
+                ? 1 -
+                  0.65 *
+                    inOut(t, a0 + s.highlightStep, a0 + s.highlightStep + 0.3)
+                : 1)
+            hl.style.opacity = k
+            hl.style.scale = lerp(1.08, 1, inOut(t, a0, a0 + 0.35))
+          })
+        }
+        // 5 · compare
+        {
+          const s = scene.compare,
+            n = S.compare,
+            a = sceneAlpha(s, t)
+          n.root.style.opacity = a
+          camera(n.root, s, t)
+          appear(n.h.n, t, s.start + 0.1, 0.6)
+          n.h.rule.style.opacity = inOut(t, s.start, s.start + 0.5)
+          appear(n.sc.card, t, s.start, 0.7, 40)
+          const rk = easeInOut(prog(t, s.revealFrom, s.revealTo))
+          // +24px so the 2022 end dot (drawn just outside the svg box) is covered too
+          n.cover.style.left = n.p.x + 4 + (n.p.w + 20) * rk + 'px'
+          n.cover.style.width = (n.p.w + 20) * (1 - rk) + 'px'
+        }
+        // 6 · breadth
+        {
+          const s = scene.breadth,
+            n = S.breadth,
+            a = sceneAlpha(s, t)
+          n.root.style.opacity = a
+          camera(n.root, s, t)
+          appear(n.h.n, t, s.start + 0.1, 0.6)
+          n.h.rule.style.opacity = inOut(t, s.start, s.start + 0.5)
+          appear(n.a.card, t, s.start, 0.6, 40)
+          n.b.card.style.opacity = inOut(t, s.swapAt, s.swapAt + 0.35)
+          const lk = inOut(t, s.learnAt, s.learnAt + 0.6)
+          n.learn.card.style.opacity = lk
+          n.learn.card.style.translate = `${(1 - lk) * 120}px 0`
+        }
+        // 7 · cta
+        {
+          const s = scene.cta,
+            n = S.cta,
+            a = sceneAlpha(s, t)
+          n.root.style.opacity = a
+          drawMark(n.mark, prog(t, s.start + 0.05, s.start + 0.95))
+          n.markWrap.style.scale = lerp(
+            0.9,
+            1,
+            inOut(t, s.start, s.start + 0.8),
+          )
+          appear(n.word, t, s.start + 0.35, 0.6)
+          appear(n.eyebrow, t, s.start + 0.55, 0.6, 12)
+          appear(n.pill, t, s.start + 0.65, 0.6)
+          appear(n.sub, t, s.start + 0.85, 0.6)
+          appear(n.disc, t, s.start + 1.0, 0.6, 10)
+        }
+      }
+
+      // ---------- boot ----------
+      window.__ready = (async () => {
+        await loadAssets()
+        buildHook()
+        buildPromise()
+        buildExplore()
+        buildTrust()
+        buildCompare()
+        buildBreadth()
+        buildCta()
+        buildGrain()
+        window.render = render
+        window.__config = {
+          fmt: FMT,
+          W,
+          H,
+          duration: CONFIG.video.duration,
+          fps: CONFIG.video.fps,
+        }
+        if (!params.has('render')) {
+          const fit = () => {
+            const k = Math.min(innerWidth / W, innerHeight / H)
+            stage.style.transform = `translate(${(innerWidth - W * k) / 2}px, ${(innerHeight - H * k) / 2}px) scale(${k})`
+          }
+          fit()
+          addEventListener('resize', fit)
+        }
+        if (params.has('play')) {
+          const t0 = performance.now() // preview only; rendering never uses this
+          const loop = () => {
+            render(((performance.now() - t0) / 1000) % CONFIG.video.duration)
+            requestAnimationFrame(loop)
+          }
+          loop()
+        } else {
+          render(parseFloat(params.get('t') ?? '0') || 0)
+        }
+        return true
+      })()
+    </script>
+  </body>
+</html>
