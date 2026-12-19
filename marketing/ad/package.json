@@ -13,6 +13,7 @@
     "render:16x9": "node render.mjs video --v 16x9",
     "render:9x16": "node render.mjs video --v 9x16",
     "render": "node render.mjs video --v both",
+    "burn": "node render.mjs burn --v both",
     "posters": "node render.mjs posters --v both",
     "captions": "node render.mjs captions",
     "publish": "node render.mjs publish"

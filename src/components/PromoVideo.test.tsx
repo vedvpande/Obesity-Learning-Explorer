@@ -29,7 +29,7 @@ test('shows both cuts, each as a poster and a play button, with no video yet', (
   expect(screen.getByText('Vertical (9:16).')).toBeInTheDocument()
 })
 
-test('pressing play on the widescreen loads only that video, captions on', () => {
+test('pressing play on the widescreen loads only that video, caption track off', () => {
   const { container } = render(<PromoVideo />)
   fireEvent.click(wideButton())
 
@@ -49,7 +49,8 @@ test('pressing play on the widescreen loads only that video, captions on', () =>
   expect(track).toHaveAttribute('kind', 'captions')
   expect(track).toHaveAttribute('src', CAPTIONS)
   expect(track).toHaveAttribute('srclang', 'en')
-  expect(track).toHaveAttribute('default')
+  // Captions are burned into the picture, so the track starts off.
+  expect(track).not.toHaveAttribute('default')
   // The vertical one is still just a poster.
   expect(tallButton()).toBeInTheDocument()
 })
