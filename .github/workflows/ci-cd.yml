@@ -52,6 +52,10 @@ jobs:
       STRIPE_PRICE_ID: ${{ github.ref_name != 'main' && vars.STRIPE_PRICE_ID || '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # The promo videos are Git LFS files: without this, the site would
+          # ship small text pointers instead of the MP4s.
+          lfs: true
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 24
@@ -106,6 +110,14 @@ jobs:
           VITE_TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY }}
           VITE_POSTHOG_KEY: ${{ vars.POSTHOG_KEY }}
           VITE_POSTHOG_HOST: ${{ vars.POSTHOG_HOST }}
+      - name: Check the videos are real MP4s, not LFS pointers
+        run: |
+          for f in dist/media/*.mp4; do
+            if head -c 100 "$f" | grep -q 'git-lfs'; then
+              echo "::error::$f is a Git LFS pointer, not a video"; exit 1
+            fi
+            echo "$f: $(wc -c < "$f") bytes"
+          done
       # Fresh functions on every run, so new secrets always reach them
       # (see netlify/lib/build.ts).
       - name: Stamp the functions with this run

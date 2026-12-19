@@ -115,6 +115,7 @@ The tables are described in [docs/data-model.md](docs/data-model.md).
 
 **You need:**
 
+- [Git LFS](https://git-lfs.com), for the promo videos in `public/media/`. Install it, then run `git lfs install` once, before you clone. Without it you get small text files in place of the MP4s.
 - Node 24. CI uses Node 24; `package.json` does not pin a version. <!-- TODO: confirm Node 24 is the version you want to require. -->
 - A Neon Postgres database (the free tier is fine).
 - Google sign-in and Turnstile keys, only if you want to sign in locally. The public pages work without them.
@@ -178,7 +179,7 @@ Every change goes through a pull request. Direct pushes to `dev`, `test` and `ma
 4. **Deploy:** each merge into `dev`, `test` or `main` runs the `deploy` job in the matching GitHub environment (development, staging or production). That job:
    1. checks every required setting is present, that `SESSION_SECRET` is long enough, and that the Stripe key is a test key
    2. runs the database migrations
-   3. builds the site
+   3. builds the site, then checks that the videos are real MP4s and not Git LFS pointers (the job's checkout uses `lfs: true`)
    4. stamps the functions with the run id, which `/api/health` shows as `build`
    5. deploys with the Netlify CLI: `--prod` for `main`, and the `dev` or `test` alias otherwise
 

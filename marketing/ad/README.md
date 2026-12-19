@@ -84,8 +84,11 @@ Tracked:
 Ignored: `frames/`, previews, single-scene renders, `audio/`,
 `assets/soundfonts/` and `node_modules/`.
 
-The copies in `public/media/` are the same files as the ones in
-`output/`, so git stores each file only once.
+MP4 files are stored with [Git LFS](https://git-lfs.com) (see the root
+`.gitattributes`). Install git-lfs and run `git lfs install` before you
+clone or commit a new render. The copies in `public/media/` are the
+same files as the ones in `output/`, so LFS stores each video only once.
+Videos committed before the switch to LFS stay in the old git history.
 
 ## Rules this pipeline keeps
 
