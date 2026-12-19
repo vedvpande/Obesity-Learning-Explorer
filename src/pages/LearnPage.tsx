@@ -21,7 +21,10 @@ const contents = [
   { id: 'support-heading', label: 'Need support?' },
 ]
 
-export const SUPPORT_URL = 'https://www.beateatingdisorders.org.uk/'
+// US National Institute of Mental Health (part of NIH): eating disorders,
+// with a "Find help and support" section that includes the 988 lifeline.
+export const SUPPORT_URL =
+  'https://www.nimh.nih.gov/health/topics/eating-disorders'
 
 // Same builder and source as "Copy this fact" on Explore, using the real
 // United States 2022 value from data/obesity_countries.csv.
@@ -179,14 +182,14 @@ function LearnPage() {
                 rel="noopener noreferrer"
                 className={`${linkClass} inline-flex items-center gap-1`}
               >
-                Get support from Beat, the UK eating disorder charity (opens in
-                a new tab)
+                Find help for eating disorders from the US National Institute of
+                Mental Health (opens in a new tab)
                 <Icon name="external" size={16} />
               </a>
             </p>
             <p className="mt-3 leading-7 text-ink-2">
-              Outside the UK, talk to a trusted adult, a school counsellor or a
-              doctor.
+              In the US, you can also call or text 988 any time. Outside the US,
+              talk to a trusted adult, a school counsellor or a doctor.
             </p>
           </section>
         </article>
