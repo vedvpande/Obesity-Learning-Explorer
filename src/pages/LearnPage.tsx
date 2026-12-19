@@ -22,7 +22,7 @@ const contents = [
 ]
 
 // US National Institute of Mental Health (part of NIH): eating disorders,
-// with a "Find help and support" section that includes the 988 lifeline.
+// with a "Find help and support" section.
 export const SUPPORT_URL =
   'https://www.nimh.nih.gov/health/topics/eating-disorders'
 
@@ -182,14 +182,14 @@ function LearnPage() {
                 rel="noopener noreferrer"
                 className={`${linkClass} inline-flex items-center gap-1`}
               >
-                Find help for eating disorders from the US National Institute of
-                Mental Health (opens in a new tab)
+                Get support from NIMH, the US National Institute of Mental
+                Health (opens in a new tab)
                 <Icon name="external" size={16} />
               </a>
             </p>
             <p className="mt-3 leading-7 text-ink-2">
-              In the US, you can also call or text 988 any time. Outside the US,
-              talk to a trusted adult, a school counsellor or a doctor.
+              Outside the US, talk to a trusted adult, a school counsellor or a
+              doctor.
             </p>
           </section>
         </article>
