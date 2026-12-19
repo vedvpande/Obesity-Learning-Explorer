@@ -1,56 +1,47 @@
 import { fireEvent, render, screen } from '@testing-library/react'
-import { CAPTIONS, ON_SCREEN_TEXT, PORTRAIT_QUERY } from '../lib/promoVideo.ts'
+import { CAPTIONS, ON_SCREEN_TEXT } from '../lib/promoVideo.ts'
 import PromoVideo from './PromoVideo.tsx'
 
-// jsdom has no media playback and no matchMedia.
-let portrait = false
+// jsdom has no media playback.
 beforeEach(() => {
-  portrait = false
-  vi.stubGlobal(
-    'matchMedia',
-    vi.fn((query: string) => ({
-      matches: query === PORTRAIT_QUERY && portrait,
-      media: query,
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-    })),
-  )
   vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined)
+  vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {})
 })
-afterEach(() => {
-  vi.unstubAllGlobals()
-  vi.restoreAllMocks()
-})
+afterEach(() => vi.restoreAllMocks())
 
-const playButton = () =>
-  screen.getByRole('button', { name: /Play the 30-second video tour/ })
+const wideButton = () =>
+  screen.getByRole('button', { name: /Play the Widescreen \(16:9\) video/ })
+const tallButton = () =>
+  screen.getByRole('button', { name: /Play the Vertical \(9:16\) video/ })
 
-test('before play: a poster and a button, and no video element at all', () => {
+test('shows both cuts, each as a poster and a play button, with no video yet', () => {
   const { container } = render(<PromoVideo />)
-  expect(playButton()).toBeInTheDocument()
+  expect(wideButton()).toBeInTheDocument()
+  expect(tallButton()).toBeInTheDocument()
   expect(container.querySelector('video')).toBeNull()
-  expect(container.querySelector('source[type^="video"]')).toBeNull()
-  const img = container.querySelector('img')
-  expect(img).toHaveAttribute('src', '/media/poster-16x9.jpg')
-  expect(img).toHaveAttribute('loading', 'lazy')
-  expect(container.querySelector('picture source')).toHaveAttribute(
-    'srcset',
+  const posters = [...container.querySelectorAll('img')]
+  expect(posters.map((img) => img.getAttribute('src'))).toEqual([
+    '/media/poster-16x9.jpg',
     '/media/poster-9x16.jpg',
-  )
+  ])
+  for (const img of posters) expect(img).toHaveAttribute('loading', 'lazy')
+  expect(screen.getByText('Widescreen (16:9).')).toBeInTheDocument()
+  expect(screen.getByText('Vertical (9:16).')).toBeInTheDocument()
 })
 
-test('pressing play loads the landscape video, captions on, no preloading', () => {
+test('pressing play on the widescreen loads only that video, captions on', () => {
   const { container } = render(<PromoVideo />)
-  fireEvent.click(playButton())
+  fireEvent.click(wideButton())
 
-  const video = container.querySelector('video')
-  expect(video).not.toBeNull()
+  const videos = container.querySelectorAll('video')
+  expect(videos).toHaveLength(1)
+  const video = videos[0]
   expect(video).toHaveAttribute('src', '/media/promo-16x9.mp4')
   expect(video).toHaveAttribute('poster', '/media/poster-16x9.jpg')
   expect(video).toHaveAttribute('preload', 'none')
   expect(video).toHaveAttribute('controls')
   expect(video).not.toHaveAttribute('autoplay')
-  expect(video).toHaveAccessibleName(/30-second tour/)
+  expect(video).toHaveAccessibleName(/Widescreen \(16:9\) video tour/)
   expect(video).toHaveFocus()
   expect(HTMLMediaElement.prototype.play).toHaveBeenCalledTimes(1)
 
@@ -59,24 +50,39 @@ test('pressing play loads the landscape video, captions on, no preloading', () =
   expect(track).toHaveAttribute('src', CAPTIONS)
   expect(track).toHaveAttribute('srclang', 'en')
   expect(track).toHaveAttribute('default')
+  // The vertical one is still just a poster.
+  expect(tallButton()).toBeInTheDocument()
 })
 
-test('on an upright phone it plays the vertical cut', () => {
-  portrait = true
+test('pressing play on the vertical loads the 9:16 cut', () => {
   const { container } = render(<PromoVideo />)
-  fireEvent.click(playButton())
-  expect(container.querySelector('video')).toHaveAttribute(
-    'src',
-    '/media/promo-9x16.mp4',
+  fireEvent.click(tallButton())
+  const video = container.querySelector('video')
+  expect(video).toHaveAttribute('src', '/media/promo-9x16.mp4')
+  expect(video).toHaveAccessibleName(/Vertical \(9:16\) video tour/)
+})
+
+test('starting one video pauses the other', () => {
+  const { container } = render(<PromoVideo />)
+  fireEvent.click(wideButton())
+  fireEvent.click(tallButton())
+  const videos = [...container.querySelectorAll('video')]
+  expect(videos).toHaveLength(2)
+  const [wide, tall] = videos as [HTMLVideoElement, HTMLVideoElement]
+  Object.defineProperty(wide, 'paused', { value: false })
+  fireEvent.play(tall)
+  expect(HTMLMediaElement.prototype.pause).toHaveBeenCalledTimes(1)
+  expect(vi.mocked(HTMLMediaElement.prototype.pause).mock.contexts[0]).toBe(
+    wide,
   )
 })
 
-test('the play button works from the keyboard', () => {
+test('the play buttons work from the keyboard', () => {
   const { container } = render(<PromoVideo />)
-  playButton().focus()
-  expect(playButton()).toHaveFocus()
+  wideButton().focus()
+  expect(wideButton()).toHaveFocus()
   // A native <button>: Enter and Space trigger click.
-  fireEvent.click(playButton())
+  fireEvent.click(wideButton())
   expect(container.querySelector('video')).not.toBeNull()
 })
 
