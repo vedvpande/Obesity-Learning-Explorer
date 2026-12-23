@@ -1,6 +1,11 @@
 // TEST DATA ONLY. The app now loads real data from /api (see src/api/client.ts).
 // Tests use these small, fixed values so they never need a database.
-import type { Country, ExploreData, RateRow } from '../api/types.ts'
+import type {
+  Country,
+  CountrySeries,
+  ExploreData,
+  RateRow,
+} from '../api/types.ts'
 
 export const SOURCE =
   'Obesity Learning Explorer mock dataset (illustrative values modelled on public WHO figures)'
@@ -33,6 +38,36 @@ export const rates: RateRow[] = values.flatMap(
     { countryCode, year: 2022, ratePercent: r2022, source: SOURCE },
   ],
 )
+
+// Every year 1990-2022 for one country, like GET /api/rates: a straight
+// line between the 1990 and 2022 values above (2 decimals), so the ends
+// match exactly and 2006 is the midpoint (e.g. GBR 2006 = 20.15).
+export function seriesFor(code: string): CountrySeries {
+  const country = countries.find((c) => c.code === code)
+  const row = values.find(([c]) => c === code)
+  if (!country || !row) throw new Error(`No mock data for ${code}`)
+  const [, r1990, r2022] = row
+  return {
+    country,
+    rates: Array.from({ length: 33 }, (_, i) => ({
+      year: 1990 + i,
+      ratePercent: Math.round((r1990 + ((r2022 - r1990) * i) / 32) * 100) / 100,
+      source: SOURCE,
+    })),
+  }
+}
+
+export function fetchRates(code: string): Promise<CountrySeries> {
+  return new Promise((resolve, reject) => {
+    setTimeout(() => {
+      try {
+        resolve(seriesFor(code))
+      } catch (err) {
+        reject(err as Error)
+      }
+    }, 50)
+  })
+}
 
 export function fetchExploreData(): Promise<ExploreData> {
   return new Promise((resolve) => {

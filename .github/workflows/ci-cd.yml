@@ -21,8 +21,8 @@ jobs:
     name: quality
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 24
           cache: npm
@@ -43,20 +43,20 @@ jobs:
     runs-on: ubuntu-latest
     # main -> production, test -> staging, dev -> development
     environment: ${{ github.ref_name == 'main' && 'production' || (github.ref_name == 'test' && 'staging' || 'development') }}
+    # Only public settings here. Each secret is given to the steps that need
+    # it, so `npm ci` and package install scripts never see any secret.
     env:
-      NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
-      NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
-      DATABASE_URL: ${{ secrets.DATABASE_URL }}
-      SESSION_SECRET: ${{ secrets.SESSION_SECRET }}
-      TURNSTILE_SECRET_KEY: ${{ secrets.TURNSTILE_SECRET_KEY }}
-      STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
-      STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
       APP_ENV: ${{ vars.APP_ENV }}
       APP_URL: ${{ vars.APP_URL }}
       GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
+      STRIPE_PRICE_ID: ${{ github.ref_name != 'main' && vars.STRIPE_PRICE_ID || '' }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # The promo videos are Git LFS files: without this, the site would
+          # ship small text pointers instead of the MP4s.
+          lfs: true
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 24
           cache: npm
@@ -65,11 +65,23 @@ jobs:
       # broken sign-in never goes live. Prints only NAMES, never values.
       - name: Check required settings
         env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          SESSION_SECRET: ${{ secrets.SESSION_SECRET }}
+          TURNSTILE_SECRET_KEY: ${{ secrets.TURNSTILE_SECRET_KEY }}
+          # Stripe is a sandbox for development and staging only: production
+          # never receives any Stripe secret.
+          STRIPE_SECRET_KEY: ${{ github.ref_name != 'main' && secrets.STRIPE_SECRET_KEY || '' }}
+          STRIPE_WEBHOOK_SECRET: ${{ github.ref_name != 'main' && secrets.STRIPE_WEBHOOK_SECRET || '' }}
           TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY }}
           ENV_NAME: ${{ github.ref_name == 'main' && 'production' || (github.ref_name == 'test' && 'staging' || 'development') }}
         run: |
           ok=true
-          for name in DATABASE_URL SESSION_SECRET TURNSTILE_SECRET_KEY GOOGLE_CLIENT_ID TURNSTILE_SITE_KEY; do
+          required="DATABASE_URL SESSION_SECRET TURNSTILE_SECRET_KEY GOOGLE_CLIENT_ID TURNSTILE_SITE_KEY"
+          # Payments (Stripe sandbox) exist on development and staging only.
+          if [ "$ENV_NAME" != "production" ]; then
+            required="$required STRIPE_SECRET_KEY STRIPE_WEBHOOK_SECRET STRIPE_PRICE_ID"
+          fi
+          for name in $required; do
             if [ -z "${!name}" ]; then
               echo "::error::$name is not set in the GitHub '$ENV_NAME' environment"
               ok=false
@@ -79,10 +91,17 @@ jobs:
             echo "::error::SESSION_SECRET in the GitHub '$ENV_NAME' environment is shorter than 32 characters"
             ok=false
           fi
+          # Stripe sandbox only: never deploy with a live key.
+          if [ -n "$STRIPE_SECRET_KEY" ] && [[ "$STRIPE_SECRET_KEY" != sk_test_* ]]; then
+            echo "::error::STRIPE_SECRET_KEY in the GitHub '$ENV_NAME' environment is not a test key (sk_test_...)"
+            ok=false
+          fi
           $ok && echo "All required settings are present for '$ENV_NAME'."
           $ok
       - name: Run database migrations
         run: npm run db:migrate
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
       - name: Build frontend
         run: npm run build
         env:
@@ -91,6 +110,14 @@ jobs:
           VITE_TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY }}
           VITE_POSTHOG_KEY: ${{ vars.POSTHOG_KEY }}
           VITE_POSTHOG_HOST: ${{ vars.POSTHOG_HOST }}
+      - name: Check the videos are real MP4s, not LFS pointers
+        run: |
+          for f in dist/media/*.mp4; do
+            if head -c 100 "$f" | grep -q 'git-lfs'; then
+              echo "::error::$f is a Git LFS pointer, not a video"; exit 1
+            fi
+            echo "$f: $(wc -c < "$f") bytes"
+          done
       # Fresh functions on every run, so new secrets always reach them
       # (see netlify/lib/build.ts).
       - name: Stamp the functions with this run
@@ -98,11 +125,28 @@ jobs:
           echo "export const BUILD_ID = '${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}'" > netlify/lib/build.ts
           cat netlify/lib/build.ts
       - name: Deploy to Netlify
+        env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          SESSION_SECRET: ${{ secrets.SESSION_SECRET }}
+          TURNSTILE_SECRET_KEY: ${{ secrets.TURNSTILE_SECRET_KEY }}
+          # Stripe is a sandbox for development and staging only: production
+          # never receives any Stripe secret.
+          STRIPE_SECRET_KEY: ${{ github.ref_name != 'main' && secrets.STRIPE_SECRET_KEY || '' }}
+          STRIPE_WEBHOOK_SECRET: ${{ github.ref_name != 'main' && secrets.STRIPE_WEBHOOK_SECRET || '' }}
         run: |
+          STRIPE_ARGS=()
           if [ "$GITHUB_REF_NAME" = "main" ]; then
             TARGET="--prod"
           else
             TARGET="--alias=$GITHUB_REF_NAME"
+            # Stripe sandbox settings: development and staging only.
+            STRIPE_ARGS=(
+              --env="STRIPE_PRICE_ID=$STRIPE_PRICE_ID"
+              --secret-env="STRIPE_SECRET_KEY=$STRIPE_SECRET_KEY"
+              --secret-env="STRIPE_WEBHOOK_SECRET=$STRIPE_WEBHOOK_SECRET"
+            )
           fi
           npx netlify deploy $TARGET --no-build \
             --dir=dist --functions=netlify/functions \
@@ -113,5 +157,4 @@ jobs:
             --secret-env="DATABASE_URL=$DATABASE_URL" \
             --secret-env="SESSION_SECRET=$SESSION_SECRET" \
             --secret-env="TURNSTILE_SECRET_KEY=$TURNSTILE_SECRET_KEY" \
-            --secret-env="STRIPE_SECRET_KEY=$STRIPE_SECRET_KEY" \
-            --secret-env="STRIPE_WEBHOOK_SECRET=$STRIPE_WEBHOOK_SECRET"
+            "${STRIPE_ARGS[@]}"

@@ -6,7 +6,11 @@ import App from './App.tsx'
 vi.mock('./api/client.ts', async (importOriginal) => {
   const actual = await importOriginal<typeof import('./api/client.ts')>()
   const testData = await import('./mocks/countries.ts')
-  return { ...actual, fetchExploreData: vi.fn(testData.fetchExploreData) }
+  return {
+    ...actual,
+    fetchExploreData: vi.fn(testData.fetchExploreData),
+    fetchRates: vi.fn(testData.fetchRates),
+  }
 })
 
 test('renders the home heading', () => {
@@ -16,7 +20,10 @@ test('renders the home heading', () => {
     </MemoryRouter>,
   )
   expect(
-    screen.getByRole('heading', { name: 'Obesity Learning Explorer' }),
+    screen.getByRole('heading', {
+      level: 1,
+      name: 'Understanding obesity through data and science.',
+    }),
   ).toBeInTheDocument()
 })
 

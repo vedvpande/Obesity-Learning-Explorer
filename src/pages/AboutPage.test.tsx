@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import App from '../App.tsx'
+import { OWID_SOURCE } from '../db/seedData.ts'
 import AboutPage from './AboutPage.tsx'
 
 function renderPage() {
@@ -49,12 +50,16 @@ test('shows the disclaimer', () => {
   ).toBeInTheDocument()
 })
 
-test('links back to home', () => {
+test('explains the source and method, and links to how to cite', () => {
   renderPage()
-  expect(screen.getByRole('link', { name: 'Back to home' })).toHaveAttribute(
-    'href',
-    '/',
-  )
+  expect(
+    screen.getByRole('heading', { name: 'Sources and method' }),
+  ).toBeInTheDocument()
+  expect(screen.getByText(OWID_SOURCE)).toBeInTheDocument()
+  expect(screen.getByText(/BMI\) of 30 or more/)).toBeInTheDocument()
+  expect(
+    screen.getByRole('link', { name: 'how to cite this data' }),
+  ).toHaveAttribute('href', '/learn#cite-heading')
 })
 
 test('is reachable at /about', () => {

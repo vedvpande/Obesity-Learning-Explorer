@@ -1,4 +1,10 @@
-import type { ExploreData, NewSavedFact, RateRow, SavedFact } from './types.ts'
+import type {
+  CountrySeries,
+  ExploreData,
+  NewSavedFact,
+  RateRow,
+  SavedFact,
+} from './types.ts'
 
 // Every call to our own API goes through here, so errors look the same
 // everywhere: an ApiError with the HTTP status and the server's message.
@@ -58,11 +64,24 @@ export async function fetchExploreData(): Promise<ExploreData> {
   }
 }
 
+// One country's rate for every year 1990-2022, for the trend chart.
+export function fetchRates(countryCode: string) {
+  return request<CountrySeries>(
+    `/api/rates?country=${encodeURIComponent(countryCode)}`,
+  )
+}
+
 // --- Sign-in -------------------------------------------------------------
 
-export type SignedInUser = { name: string | null; email: string }
+// isPremium comes from /api/auth/me (the sign-in response leaves it out).
+export type SignedInUser = {
+  name: string | null
+  email: string
+  isPremium?: boolean
+}
 
-// Who is signed in? null when signed out (401) or the server can't be reached.
+// Who is signed in? null when signed out (the server answers 200 null) or
+// the server can't be reached.
 export async function fetchMe(): Promise<SignedInUser | null> {
   try {
     return await request<SignedInUser>('/api/auth/me')
@@ -80,6 +99,17 @@ export function signInWithGoogle(credential: string, turnstileToken: string) {
 
 export function signOut() {
   return request<void>('/api/auth/logout', { method: 'POST' })
+}
+
+// --- Premium (Stripe Checkout, test mode) ---------------------------------
+
+// Asks the server for a Checkout page. The body is empty on purpose: the
+// price and the user come from the server, never from the browser.
+export function startCheckout() {
+  return request<{ url: string }>('/api/checkout', {
+    method: 'POST',
+    body: JSON.stringify({}),
+  })
 }
 
 // --- My Report -------------------------------------------------------------

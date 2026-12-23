@@ -4,6 +4,15 @@
   publish = "dist"
   functions = "netlify/functions"
 
+# /.well-known/ is for machine-readable files (for example the AI catalog
+# Lighthouse looks for at /.well-known/ai-catalog.json). We publish none, so
+# answer a real 404 instead of the app's HTML, which tools read as a broken
+# file. Real files in public/ (robots.txt, llms.txt) are served before any rule.
+[[redirects]]
+  from = "/.well-known/*"
+  to = "/404.html"
+  status = 404
+
 # Single-page app: send unknown paths to index.html.
 # API functions use config.path = "/api/..." and run before this rule.
 [[redirects]]
@@ -19,6 +28,24 @@
     Referrer-Policy = "strict-origin-when-cross-origin"
     Permissions-Policy = "camera=(), microphone=(), geolocation=()"
     Strict-Transport-Security = "max-age=31536000; includeSubDomains"
+    # Keeps other sites' windows from reaching into ours. "allow-popups" so
+    # the Google sign-in popup can still report back (Google's advice for GSI).
+    Cross-Origin-Opener-Policy = "same-origin-allow-popups"
+    # Content-Security-Policy (enforced): only our own files, Google sign-in,
+    # Cloudflare Turnstile and PostHog may load or be contacted. Checked with
+    # no violations on every public page, Turnstile, the Google button and
+    # analytics after consent (see docs/security.md). If a new third-party
+    # service is added, add its address here or the browser will block it.
+    # Hashes allowed in script-src:
+    #   UDwEP...  the theme script in index.html (a test checks it)
+    #   BkKP2...  Netlify's "Powered by Netlify" badge, which Netlify injects on
+    #             production only (free plan; it can't be turned off). If
+    #             Netlify changes its badge script, the production console
+    #             shows "Executing inline script violates ... a hash
+    #             ('sha256-...')": put that new hash here in place of BkKP2...
+    # form-action allows app.netlify.com for the badge's "build your own site"
+    # form, which opens in a new tab.
+    Content-Security-Policy = "default-src 'self'; script-src 'self' 'sha256-UDwEPePXuvavyfP8Nz+DZWxqdYAkw+LPC1AwcRCcIOE=' 'sha256-BkKP2XO6WOEc3kXOiLr2ZoY83hamalKjPY9xBcbXVuw=' https://accounts.google.com/gsi/client https://challenges.cloudflare.com; frame-src https://accounts.google.com https://challenges.cloudflare.com; connect-src 'self' https://accounts.google.com/gsi/ https://us.i.posthog.com https://us-assets.i.posthog.com; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; img-src 'self' data: https:; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://app.netlify.com; frame-ancestors 'none'"
 
 # Local development: `npm run dev` runs `netlify dev`, which starts Vite
 # (npm run dev:vite) plus the /api functions on http://localhost:8888.

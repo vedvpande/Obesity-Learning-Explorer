@@ -1,6 +1,11 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { useExploreData } from '../hooks/useExploreData.ts'
+import { Loading, LoadError } from '../components/ui/DataState.tsx'
+import Icon from '../components/ui/Icon.tsx'
+import PageHeader from '../components/ui/PageHeader.tsx'
+import { pageContainer } from '../components/ui/styles.ts'
+import { track } from '../lib/analytics.ts'
 import {
   buildRankingRows,
   END_YEAR,
@@ -11,9 +16,6 @@ import {
   type SortDirection,
   type SortKey,
 } from '../lib/rankings.ts'
-
-const focusRing =
-  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 dark:focus-visible:outline-teal-300'
 
 const columns: { key: SortKey; label: string; numeric: boolean }[] = [
   { key: 'name', label: 'Country', numeric: false },
@@ -28,12 +30,11 @@ function RankingsPage() {
   const [direction, setDirection] = useState<SortDirection>('ascending')
 
   function handleSort(key: SortKey) {
-    if (key === sortKey) {
-      setDirection((d) => (d === 'ascending' ? 'descending' : 'ascending'))
-    } else {
-      setSortKey(key)
-      setDirection('ascending')
-    }
+    const next: SortDirection =
+      key === sortKey && direction === 'ascending' ? 'descending' : 'ascending'
+    setSortKey(key)
+    setDirection(next)
+    track('rankings_sorted', { sort_by: key, direction: next })
   }
 
   const rows =
@@ -49,111 +50,107 @@ function RankingsPage() {
   const sortLabel = columns.find((c) => c.key === sortKey)?.label
 
   return (
-    <div className="mx-auto w-full max-w-4xl px-4 py-12 sm:px-6">
-      <h1 className="text-3xl font-bold tracking-tight">Rankings</h1>
-      <p className="mt-2 text-slate-700 dark:text-slate-300">
-        Compare every country. Select a column heading to sort the table, and
-        select it again to reverse the order.
-      </p>
+    <div className={`${pageContainer} pt-12 pb-8 lg:pt-16`}>
+      <PageHeader
+        eyebrow="Compare countries"
+        title="Rankings"
+        lead="Compare every country. Select a column heading to sort the table, and select it again to reverse the order."
+      />
 
-      {explore.status === 'loading' && (
-        <p role="status" className="mt-8">
-          Loading data…
-        </p>
-      )}
+      <div className="mt-12">
+        {explore.status === 'loading' && <Loading label="Loading data…" />}
 
-      {explore.status === 'error' && (
-        <div role="alert" className="mt-8">
-          <p>Couldn't load data. Try again.</p>
-          <button
-            type="button"
-            onClick={explore.retry}
-            className={`mt-3 rounded-lg border border-slate-400 px-4 py-2 font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 ${focusRing}`}
+        {explore.status === 'error' && (
+          <LoadError
+            message="Couldn't load data. Try again."
+            onRetry={explore.retry}
+          />
+        )}
+
+        {explore.status === 'ready' && (
+          // Only this box scrolls sideways on a phone, never the whole page.
+          <div
+            role="region"
+            aria-labelledby="rankings-caption"
+            tabIndex={0}
+            className="overflow-x-auto rounded-lg border border-line bg-surface shadow-sm"
           >
-            Try again
-          </button>
-        </div>
-      )}
-
-      {explore.status === 'ready' && (
-        // Only this box scrolls sideways on a phone, never the whole page.
-        <div
-          role="region"
-          aria-labelledby="rankings-caption"
-          tabIndex={0}
-          className={`mt-8 overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700 ${focusRing}`}
-        >
-          <table className="w-full min-w-[36rem] border-collapse text-left">
-            <caption
-              id="rankings-caption"
-              className="p-4 text-left text-sm text-slate-700 dark:text-slate-300"
-            >
-              Share of adults (18+) with obesity in {START_YEAR} and {END_YEAR},
-              by country. Source: {source ?? 'unknown'}.
-              <span className="sr-only">
-                {' '}
-                Sorted by {sortLabel}, {direction}.
-              </span>
-            </caption>
-            <thead className="bg-slate-50 dark:bg-slate-800">
-              <tr>
-                {columns.map((col) => {
-                  const active = col.key === sortKey
-                  return (
-                    <th
-                      key={col.key}
-                      scope="col"
-                      aria-sort={active ? direction : undefined}
-                      className={`p-2 font-semibold ${col.numeric ? 'text-right' : ''}`}
-                    >
-                      <button
-                        type="button"
-                        onClick={() => handleSort(col.key)}
-                        className={`inline-flex items-center gap-1 rounded px-2 py-1 hover:bg-slate-200 dark:hover:bg-slate-700 ${focusRing}`}
+            <table className="w-full min-w-xl border-collapse text-left">
+              <caption
+                id="rankings-caption"
+                className="border-b border-line px-4 py-4 text-left text-sm text-ink-2 sm:px-6"
+              >
+                Share of adults (18+) with obesity in {START_YEAR} and{' '}
+                {END_YEAR}, by country. Source: {source ?? 'unknown'}.
+                <span className="sr-only">
+                  {' '}
+                  Sorted by {sortLabel}, {direction}.
+                </span>
+              </caption>
+              <thead className="bg-sunken">
+                <tr>
+                  {columns.map((col) => {
+                    const active = col.key === sortKey
+                    return (
+                      <th
+                        key={col.key}
+                        scope="col"
+                        aria-sort={active ? direction : undefined}
+                        className={`px-2 py-2 text-sm font-semibold text-ink first:pl-2 sm:first:pl-4 ${col.numeric ? 'text-right' : ''}`}
                       >
-                        {col.label}
-                        <span aria-hidden="true" className="w-3">
-                          {active
-                            ? direction === 'ascending'
-                              ? '▲'
-                              : '▼'
-                            : ''}
-                        </span>
-                      </button>
-                    </th>
-                  )
-                })}
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row) => (
-                <tr
-                  key={row.code}
-                  className="border-t border-slate-200 dark:border-slate-700"
-                >
-                  <th scope="row" className="p-2 px-4 font-normal">
-                    <Link
-                      to={`/explore?country=${row.code}`}
-                      className={`font-semibold text-teal-700 underline hover:text-teal-800 dark:text-teal-300 dark:hover:text-teal-200 ${focusRing}`}
-                    >
-                      {row.name}
-                    </Link>
-                  </th>
-                  <td className="p-2 px-4 text-right tabular-nums">
-                    {formatRate(row.rate1990)}
-                  </td>
-                  <td className="p-2 px-4 text-right tabular-nums">
-                    {formatRate(row.rate2022)}
-                  </td>
-                  <td className="p-2 px-4 text-right tabular-nums">
-                    {formatChange(row.change)}
-                  </td>
+                        <button
+                          type="button"
+                          onClick={() => handleSort(col.key)}
+                          className={`inline-flex items-center gap-1 rounded-sm px-2 py-1 hover:bg-line ${col.numeric ? 'flex-row-reverse text-right' : ''} ${active ? 'text-ink' : 'text-ink-2'}`}
+                        >
+                          {col.label}
+                          <Icon
+                            name={
+                              active
+                                ? direction === 'ascending'
+                                  ? 'arrowUp'
+                                  : 'arrowDown'
+                                : 'sort'
+                            }
+                            size={16}
+                            className={active ? 'text-accent' : 'text-ink-3'}
+                          />
+                        </button>
+                      </th>
+                    )
+                  })}
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+              </thead>
+              <tbody>
+                {rows.map((row) => (
+                  <tr
+                    key={row.code}
+                    className="border-t border-line hover:bg-sunken"
+                  >
+                    <th scope="row" className="px-4 py-3 font-normal sm:px-6">
+                      <Link
+                        to={`/explore?country=${row.code}`}
+                        className="font-medium text-ink underline decoration-line-strong underline-offset-4 hover:text-accent hover:decoration-accent"
+                      >
+                        {row.name}
+                      </Link>
+                    </th>
+                    <td className="px-4 py-3 text-right text-ink-2 tabular-nums">
+                      {formatRate(row.rate1990)}
+                    </td>
+                    <td className="px-4 py-3 text-right text-ink tabular-nums">
+                      {formatRate(row.rate2022)}
+                    </td>
+                    <td className="px-4 py-3 text-right font-semibold text-ink tabular-nums sm:pr-6">
+                      {formatChange(row.change)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
     </div>
   )
 }

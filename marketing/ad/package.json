@@ -1,0 +1,27 @@
+{
+  "name": "obesity-explorer-promo",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Deterministic pipeline for the Obesity Learning Explorer 30-second promo video",
+  "scripts": {
+    "capture": "node capture.mjs",
+    "music": "node music.mjs",
+    "stills": "node render.mjs stills",
+    "scene": "node render.mjs scene",
+    "preview": "node render.mjs preview",
+    "render:16x9": "node render.mjs video --v 16x9",
+    "render:9x16": "node render.mjs video --v 9x16",
+    "render": "node render.mjs video --v both",
+    "burn": "node render.mjs burn --v both",
+    "posters": "node render.mjs posters --v both",
+    "captions": "node render.mjs captions",
+    "publish": "node render.mjs publish"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "dependencies": {
+    "puppeteer-core": "26.3.0"
+  }
+}

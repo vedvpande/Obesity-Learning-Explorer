@@ -29,7 +29,12 @@ function fakeDb({ meRow = { name: 'Ann', email: 'ann@example.com' } } = {}) {
             return {
               returning: () =>
                 Promise.resolve([
-                  { id: USER, name: 'Ann', email: 'ann@example.com' },
+                  {
+                    id: USER,
+                    name: 'Ann',
+                    email: 'ann@example.com',
+                    sessionVersion: 0,
+                  },
                 ]),
             }
           },
@@ -41,7 +46,11 @@ function fakeDb({ meRow = { name: 'Ann', email: 'ann@example.com' } } = {}) {
         where: () => ({
           limit: () =>
             Promise.resolve(
-              'id' in cols ? [{ id: USER }] : meRow ? [meRow] : [],
+              'id' in cols
+                ? [{ id: USER, sessionVersion: 0 }]
+                : meRow
+                  ? [meRow]
+                  : [],
             ),
         }),
       }),
@@ -163,9 +172,22 @@ describe('POST /api/auth/google', () => {
 })
 
 describe('GET /api/auth/me', () => {
-  test('not logged in: 401', async () => {
+  // Signed out is a normal answer (200 null), so no console error per visit.
+  test('not logged in: 200 with null, not cached', async () => {
     const res = await me(new Request(`${SITE}/api/auth/me`))
-    expect(res.status).toBe(401)
+    expect(res.status).toBe(200)
+    expect(await res.json()).toBeNull()
+    expect(res.headers.get('cache-control')).toBe('no-store')
+  })
+
+  test('a forged cookie: 200 with null, no data', async () => {
+    const res = await me(
+      new Request(`${SITE}/api/auth/me`, {
+        headers: { cookie: 'session=eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ4In0.bad' },
+      }),
+    )
+    expect(res.status).toBe(200)
+    expect(await res.json()).toBeNull()
   })
 
   test('success: 200, only my name and email', async () => {

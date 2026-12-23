@@ -19,10 +19,37 @@ afterEach(() => {
   vi.unstubAllEnvs()
 })
 
-test('a token we created reads back as the same user', async () => {
+test('a token we created reads back as the same user, at version 0', async () => {
   const token = await createSessionToken(USER)
-  expect(await readSessionToken(token)).toBe(USER)
+  expect(await readSessionToken(token)).toEqual({ userId: USER, version: 0 })
 })
+
+test('the session version is carried in the token', async () => {
+  const token = await createSessionToken(USER, 4)
+  expect(await readSessionToken(token)).toEqual({ userId: USER, version: 4 })
+})
+
+// Sessions signed in before versions existed must keep working (version 0).
+test('a token with no version (made before this change) counts as version 0', async () => {
+  const token = await new SignJWT({})
+    .setProtectedHeader({ alg: 'HS256' })
+    .setSubject(USER)
+    .setExpirationTime('1h')
+    .sign(new TextEncoder().encode(SECRET))
+  expect(await readSessionToken(token)).toEqual({ userId: USER, version: 0 })
+})
+
+test.each([[-1], [1.5], ['2']])(
+  'a token with a bad version (%s) is rejected',
+  async (ver) => {
+    const token = await new SignJWT({ ver })
+      .setProtectedHeader({ alg: 'HS256' })
+      .setSubject(USER)
+      .setExpirationTime('1h')
+      .sign(new TextEncoder().encode(SECRET))
+    expect(await readSessionToken(token)).toBeNull()
+  },
+)
 
 test('an edited token is rejected', async () => {
   const token = await createSessionToken(USER)

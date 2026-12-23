@@ -5,6 +5,8 @@ Neon Postgres, managed with Drizzle ORM. The schema lives in `src/db/schema.ts`;
 ```
 users ──< saved_facts >── countries ──< obesity_rates
   one user has many saved facts      one country has many yearly rates
+
+stripe_events   (stands alone: webhook events already handled)
 ```
 
 ## Environments
@@ -50,16 +52,19 @@ users ──< saved_facts >── countries ──< obesity_rates
 
 ### `users` (one row per signed-in student)
 
-| Column                     | Type          | Required | Notes                                     |
-| -------------------------- | ------------- | -------- | ----------------------------------------- |
-| `id`                       | `uuid`        | yes      | **Primary key**, random                   |
-| `google_sub`               | `text`        | yes      | **Unique**, Google's permanent account id |
-| `email`                    | `text`        | yes      | from Google                               |
-| `name`                     | `text`        | no       | from Google, may be missing               |
-| `created_at`, `updated_at` | `timestamptz` | yes      |                                           |
+| Column                     | Type          | Required | Notes                                       |
+| -------------------------- | ------------- | -------- | ------------------------------------------- |
+| `id`                       | `uuid`        | yes      | **Primary key**, random                     |
+| `google_sub`               | `text`        | yes      | **Unique**, Google's permanent account id   |
+| `email`                    | `text`        | yes      | from Google                                 |
+| `name`                     | `text`        | no       | from Google, may be missing                 |
+| `is_premium`               | `boolean`     | yes      | default `false`; set by the Stripe webhook  |
+| `session_version`          | `integer`     | yes      | default `0`; goes up by 1 on every sign-out |
+| `created_at`, `updated_at` | `timestamptz` | yes      |                                             |
 
 - **Random `uuid`:** does not reveal how many users exist.
 - **`google_sub` is the identity:** email addresses can change, `sub` never does.
+- **`session_version` cancels old sessions:** each session token holds the version it was made with, and an out-of-date token is refused, so signing out ends the session everywhere.
 - **Nothing else is stored about a person:** no health, age, school or location data.
 
 ### `saved_facts` (My Report, owned by a user)
@@ -84,13 +89,24 @@ users ──< saved_facts >── countries ──< obesity_rates
 - **Index:** matches the one query My Report runs: this user's facts, newest first.
 - **At most 200 facts per user** (checked by the API), so the database cannot be filled by scripted requests.
 
+### `stripe_events` (webhook events already handled)
+
+| Column       | Type          | Required | Notes                                          |
+| ------------ | ------------- | -------- | ---------------------------------------------- |
+| `id`         | `text`        | yes      | **Primary key**, Stripe's event id (`evt_...`) |
+| `type`       | `text`        | yes      | e.g. `checkout.session.completed`              |
+| `created_at` | `timestamptz` | yes      | when we handled it                             |
+
+- **Idempotency:** the webhook inserts the event id first. If it is already there, Stripe is re-sending the same event and nothing happens again.
+- **No payment details:** no card, amount or email. Stripe keeps those.
+
 ## Not stored in the database
 
 | What                          | Where instead                   | Why                           |
 | ----------------------------- | ------------------------------- | ----------------------------- |
 | Sign-in sessions              | Signed HttpOnly cookie (7 days) | Nothing to clean up           |
 | Analytics                     | PostHog                         | Counts only, nothing personal |
-| Donations                     | Stripe (test mode)              | Stripe keeps payment records  |
+| Payments and card details     | Stripe (test mode)              | Stripe keeps payment records  |
 | Health details (BMI, weight…) | **Nowhere, ever**               | Out of scope by design        |
 
 ## Loading data

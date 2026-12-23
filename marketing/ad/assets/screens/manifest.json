@@ -1,0 +1,284 @@
+{
+  "note": "Real screens of the locally built site. /api answered from data/obesity_countries.csv via parseRatesCsv(); signed out; light theme; external requests blocked.",
+  "scale": 3,
+  "viewports": {
+    "desktop": {
+      "width": 1280,
+      "height": 900,
+      "isMobile": false
+    },
+    "mobile": {
+      "width": 390,
+      "height": 844,
+      "isMobile": true,
+      "hasTouch": true
+    }
+  },
+  "country": "USA",
+  "compare": "FRA",
+  "screens": {
+    "desktop": {
+      "exploreFact": {
+        "file": "assets/screens/explore-fact-desktop.png",
+        "cssWidth": 736,
+        "cssHeight": 469,
+        "scale": 3,
+        "fileCopied": "assets/screens/explore-fact-copied-desktop.png",
+        "marks": {
+          "copy": [
+            0.04483695652173913,
+            0.6544345565443456,
+            0.20357082201086957,
+            0.085324800853248
+          ],
+          "measure": [
+            0.24256963315217392,
+            0.1663833616638336,
+            0.33975883152173914,
+            0.06825984068259841
+          ],
+          "year": [
+            0.5125254755434783,
+            0.170649601706496,
+            0.06980298913043478,
+            0.059727360597273606
+          ],
+          "source": [
+            0.06114130434782609,
+            0.46458687464586873,
+            0.9017068614130435,
+            0.13865280138652802
+          ]
+        }
+      },
+      "compareChart": {
+        "file": "assets/screens/compare-chart-desktop.png",
+        "cssWidth": 1088,
+        "cssHeight": 658,
+        "scale": 3,
+        "marks": {
+          "plot": [
+            0.07077205882352941,
+            0.22036474164133737,
+            0.8988970588235294,
+            0.4376899696048632
+          ]
+        }
+      },
+      "rankingsA": {
+        "file": "assets/screens/rankings-name-desktop.png",
+        "cssWidth": 1280,
+        "cssHeight": 900,
+        "scale": 3
+      },
+      "rankingsB": {
+        "file": "assets/screens/rankings-change-desktop.png",
+        "cssWidth": 1280,
+        "cssHeight": 900,
+        "scale": 3
+      },
+      "learn": {
+        "file": "assets/screens/learn-desktop.png",
+        "cssWidth": 1280,
+        "cssHeight": 900,
+        "scale": 3
+      }
+    },
+    "mobile": {
+      "exploreFact": {
+        "file": "assets/screens/explore-fact-mobile.png",
+        "cssWidth": 358,
+        "cssHeight": 580,
+        "scale": 3,
+        "fileCopied": "assets/screens/explore-fact-copied-mobile.png",
+        "marks": {
+          "copy": [
+            0.06983240223463687,
+            0.6652827950611959,
+            0.4185143156424581,
+            0.06901385668841321
+          ],
+          "measure": [
+            0.05307262569832402,
+            0.16665768048741036,
+            0.6984986033519553,
+            0.05521108535073058
+          ],
+          "year": [
+            0.6080656424581006,
+            0.170108373321831,
+            0.14350558659217877,
+            0.04830969968188925
+          ],
+          "source": [
+            0.10335195530726257,
+            0.45651587857874587,
+            0.8359811452513967,
+            0.16735860246940207
+          ]
+        }
+      },
+      "compareChart": {
+        "file": "assets/screens/compare-chart-mobile.png",
+        "cssWidth": 358,
+        "cssHeight": 690,
+        "scale": 3,
+        "marks": {
+          "plot": [
+            0.17039106145251395,
+            0.25072463768115943,
+            0.7821229050279329,
+            0.32463768115942027
+          ]
+        }
+      },
+      "rankingsA": {
+        "file": "assets/screens/rankings-name-mobile.png",
+        "cssWidth": 390,
+        "cssHeight": 844,
+        "scale": 3
+      },
+      "rankingsB": {
+        "file": "assets/screens/rankings-change-mobile.png",
+        "cssWidth": 390,
+        "cssHeight": 844,
+        "scale": 3
+      },
+      "learn": {
+        "file": "assets/screens/learn-mobile.png",
+        "cssWidth": 390,
+        "cssHeight": 844,
+        "scale": 3
+      }
+    }
+  },
+  "apiCalls": [
+    "/api/auth/me",
+    "/api/rankings",
+    "/api/rates?country=FRA",
+    "/api/rates?country=USA"
+  ],
+  "blockedExternalRequests": [],
+  "checks": [
+    {
+      "name": "desktop: fact card shows the CSV citation sentence",
+      "ok": true,
+      "detail": "In 2022, 40.4% of adults (18+) in United States had obesity. Source: Our World in Data, \"Obesity in adults\" (WHO data)."
+    },
+    {
+      "name": "desktop: all fact-card highlight targets found",
+      "ok": true,
+      "detail": "copy, measure, year, source"
+    },
+    {
+      "name": "desktop: \"Copy this fact\" puts the exact sentence on the clipboard",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "desktop: explore page has no console errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "desktop: compare chart summary matches the CSV",
+      "ok": true,
+      "detail": "rate in United States rose from 18.7% to 40.4%"
+    },
+    {
+      "name": "desktop: chart plot area found",
+      "ok": true,
+      "detail": "[0.071,0.22,0.899,0.438]"
+    },
+    {
+      "name": "desktop: compare page has no console errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "desktop: rankings sorted by change, descending, top row = CSV largest rise",
+      "ok": true,
+      "detail": "Bahamas; first row: Bahamas 18.8 46.9 +28.1"
+    },
+    {
+      "name": "desktop: rankings page has no console errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "desktop: learn page shows its sections",
+      "ok": true,
+      "detail": "Learn | What does \"obesity rate\" mean? | Common causes | How to cite this data | Need support? | Data"
+    },
+    {
+      "name": "desktop: learn page has no console errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "mobile: fact card shows the CSV citation sentence",
+      "ok": true,
+      "detail": "In 2022, 40.4% of adults (18+) in United States had obesity. Source: Our World in Data, \"Obesity in adults\" (WHO data)."
+    },
+    {
+      "name": "mobile: all fact-card highlight targets found",
+      "ok": true,
+      "detail": "copy, measure, year, source"
+    },
+    {
+      "name": "mobile: \"Copy this fact\" puts the exact sentence on the clipboard",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "mobile: explore page has no console errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "mobile: compare chart summary matches the CSV",
+      "ok": true,
+      "detail": "rate in United States rose from 18.7% to 40.4%"
+    },
+    {
+      "name": "mobile: chart plot area found",
+      "ok": true,
+      "detail": "[0.17,0.251,0.782,0.325]"
+    },
+    {
+      "name": "mobile: compare page has no console errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "mobile: rankings sorted by change, descending, top row = CSV largest rise",
+      "ok": true,
+      "detail": "Bahamas; first row: Bahamas 18.8 46.9 +28.1"
+    },
+    {
+      "name": "mobile: rankings page has no console errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "mobile: learn page shows its sections",
+      "ok": true,
+      "detail": "Learn | What does \"obesity rate\" mean? | Common causes | How to cite this data | Need support? | Data"
+    },
+    {
+      "name": "mobile: learn page has no console errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "no external requests escaped (all blocked)",
+      "ok": true,
+      "detail": "0 blocked: none"
+    },
+    {
+      "name": "no email addresses or tokens in captured data",
+      "ok": true,
+      "detail": ""
+    }
+  ]
+}

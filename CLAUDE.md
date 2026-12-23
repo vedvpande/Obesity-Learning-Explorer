@@ -24,7 +24,7 @@ It does not diagnose or give medical advice; it shows a disclaimer.
 
 ```text
 - npm run dev         netlify dev: site + /api functions at http://localhost:8888
-- npm run dev:vite    site only with Vite (http://localhost:5173, no /api)
+- npm run dev:vite    site only with Vite (http://localhost:5173); /api works there only while npm run dev runs
 - npm run lint        ESLint
 - npm run format      Prettier: format every file
 - npm run format:check Prettier: check only (CI runs this)
@@ -33,6 +33,7 @@ It does not diagnose or give medical advice; it shows a disclaimer.
 - npm run build       production build
 - npm run db:generate Drizzle: create a migration from src/db/schema.ts
 - npm run db:migrate  Drizzle: apply migrations to DATABASE_URL
+- npm run db:seed     load data/obesity_countries.csv into the database (safe to re-run)
 ```
 
 ## Rules (always follow)

@@ -1,0 +1,21 @@
+# Dependencies
+node_modules/
+
+# Credentials (also covered by the root .gitignore)
+.env
+.env.*
+
+# Raw frames and temporary renders
+frames/
+output/stills/
+output/preview-*.mp4
+output/scene-*.mp4
+output/network-*.json
+*.tmp.png
+
+# Generated intermediate audio and downloaded tools/models
+audio/
+assets/soundfonts/
+.cache/
+
+# Approved final deliverables ARE tracked: output/promo-*.mp4, output/poster-*.jpg, output/captions.vtt

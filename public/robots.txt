@@ -1,0 +1,4 @@
+# Search engines may read every page. /api/ is data for the app itself.
+User-agent: *
+Allow: /
+Disallow: /api/

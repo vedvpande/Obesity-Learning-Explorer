@@ -2,8 +2,10 @@ import { jwtVerify, SignJWT } from 'jose'
 import { ConfigError } from './config.ts'
 
 // The session is a signed token (HS256 with SESSION_SECRET) that holds only
-// the user's id. Nobody can read a secret from it or change it without the
-// signature failing.
+// the user's id and their session version (users.session_version when it was
+// made). Nobody can read a secret from it or change it without the signature
+// failing. Signing out raises the user's version, so requireUser refuses
+// every token made before that (see netlify/functions/auth-logout.ts).
 
 export const SESSION_COOKIE = 'session'
 export const SESSION_MAX_AGE = 60 * 60 * 24 * 7 // 7 days, in seconds
@@ -21,8 +23,13 @@ function secretKey(): Uint8Array {
   return new TextEncoder().encode(secret)
 }
 
-export async function createSessionToken(userId: string): Promise<string> {
-  return new SignJWT({})
+export type Session = { userId: string; version: number }
+
+export async function createSessionToken(
+  userId: string,
+  version = 0,
+): Promise<string> {
+  return new SignJWT({ ver: version })
     .setProtectedHeader({ alg: 'HS256' })
     .setSubject(userId)
     .setIssuedAt()
@@ -30,12 +37,18 @@ export async function createSessionToken(userId: string): Promise<string> {
     .sign(secretKey())
 }
 
-// Returns the user id, or null if the token is forged, edited or expired.
-export async function readSessionToken(token: string): Promise<string | null> {
+// Returns the user id and session version, or null if the token is forged,
+// edited or expired. Tokens made before versions existed have no "ver": they
+// count as version 0, the starting version, so nobody was signed out by the
+// change.
+export async function readSessionToken(token: string): Promise<Session | null> {
   const key = secretKey()
   try {
     const { payload } = await jwtVerify(token, key, { algorithms: ['HS256'] })
-    return typeof payload.sub === 'string' ? payload.sub : null
+    const version = payload.ver ?? 0
+    if (typeof payload.sub !== 'string') return null
+    if (!Number.isSafeInteger(version) || (version as number) < 0) return null
+    return { userId: payload.sub, version: version as number }
   } catch {
     return null
   }
