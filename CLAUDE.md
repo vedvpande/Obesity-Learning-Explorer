@@ -53,4 +53,4 @@ It does not diagnose or give medical advice; it shows a disclaimer.
    or push directly to main, test or dev: work on feature/<short-name>, then
    a pull request into dev. Run git branch --show-current before every commit.
    Never git push --force or git reset --hard.
-"Every pull request must use the pull request template and include 'Closes #<issue number>'", so Claude follows it every time.
+9. "Every pull request must use the pull request template and include 'Closes #<issue number>'", so Claude follows it every time.
