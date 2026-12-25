@@ -11,14 +11,14 @@ It does not diagnose or give medical advice; it shows a disclaimer.
 
 - Frontend: React + Vite + TypeScript (strict) + Tailwind CSS + React Router
 - Backend: Netlify Functions v2 in netlify/functions (TypeScript),
-  routed with config.path under /api/*
+  routed with config.path under /api/\*
 - Database: Neon Postgres via Drizzle ORM; schema in src/db/schema.ts
 - Validation: Zod on every API input
 - Auth: Sign in with Google -> verify ID token on the server ->
   HttpOnly, Secure, SameSite=Lax session cookie
 - Bot protection: Cloudflare Turnstile (verified on the server)
 - Analytics: PostHog (never send health data in events)
-- Payments: Stripe sandbox only (test keys sk_test_ / pk_test_)
+- Payments: Stripe sandbox only (test keys sk*test* / pk*test*)
 
 ## Commands
 
@@ -53,4 +53,5 @@ It does not diagnose or give medical advice; it shows a disclaimer.
    or push directly to main, test or dev: work on feature/<short-name>, then
    a pull request into dev. Run git branch --show-current before every commit.
    Never git push --force or git reset --hard.
-9. Every pull request must use the pull request template and include 'Closes #<issue number>'", so Claude follows it every time.
+9. Every pull request must use the pull request template and include 'Closes #<issue number>', so Claude follows it every time.
+10. Thanks.
