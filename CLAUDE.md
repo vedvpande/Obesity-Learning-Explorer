@@ -55,4 +55,4 @@ It does not diagnose or give medical advice; it shows a disclaimer.
    Never git push --force or git reset --hard.
 9. Every pull request must use the pull request template and include 'Closes #<issue number>', so Claude follows it every time.
 
-10. Thanks!
+10. Thanks.
