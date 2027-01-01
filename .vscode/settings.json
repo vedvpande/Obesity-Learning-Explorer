@@ -3,7 +3,5 @@
   // so newer tsconfig options like "erasableSyntaxOnly" are recognised.
   "typescript.tsdk": "node_modules/typescript/lib",
   "typescript.enablePromptUseWorkspaceTsdk": true,
-  "githubPullRequests.ignoredPullRequestBranches": [
-    "main"
-  ]
+  "githubPullRequests.ignoredPullRequestBranches": ["main"],
 }
